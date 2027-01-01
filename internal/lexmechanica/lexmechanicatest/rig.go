@@ -200,6 +200,8 @@ func program() *lexmechanic.Program {
 				Sways: []string{"scene"},
 				Incantations: []*lexmechanic.Incantation{{Name: "next", Summary: "The next preset", Run: speak, Foresees: true},
 					{Name: "skip", Summary: "Some presets further", Run: speak, Operands: nwcli.Operands{Usage: "[N]", Max: 1,
+						Positions: []nwcli.Position{{Name: "N", Value: lexmechanic.Number(nwcli.AtLeast(1))}}}},
+					{Name: "mark", Summary: "Mark presets", Run: speak, Operands: nwcli.Operands{Usage: "[N] REF...", Max: nwcli.Unlimited,
 						Positions: []nwcli.Position{{Name: "N", Value: lexmechanic.Number(nwcli.AtLeast(1))}}}}}},
 			{Name: "block", Summary: "How wet a block is", Facets: []lexmechanic.Facet{{Name: "CELL", Value: lexmechanic.Dynamic("cells")}},
 				Omen: lexmechanic.Dynamic("wetness"), Scan: scan, Enact: enact},

@@ -151,9 +151,26 @@ func operands(c *nwcli.CommandDescription) []Operand {
 	for _, p := range c.Operands.Positions {
 		v := p.Value
 		v.Choices = slices.DeleteFunc(slices.Clone(v.Choices), func(c string) bool { return c == "" || c != plain(c) })
-		out = append(out, Operand{Name: plain(p.Name), Value: v, Optional: strings.Contains(c.Operands.Usage, "["+p.Name)})
+		out = append(out, Operand{Name: plain(p.Name), Value: v, Optional: bracketed(c.Operands.Usage, p.Name)})
 	}
 	return out
+}
+
+// bracketed reports whether usage names the operand within brackets, as in
+// "ROW [N]" or "[N...]".
+func bracketed(usage, name string) bool {
+	within := 0
+	for word := range strings.FieldsSeq(strings.NewReplacer("[", " [ ", "]", " ] ", "...", " ").Replace(usage)) {
+		switch word {
+		case "[":
+			within++
+		case "]":
+			within--
+		case name:
+			return within > 0
+		}
+	}
+	return false
 }
 
 // Fits tells why word may not stand where v is asked for; nil when it may,

@@ -416,7 +416,7 @@ func (w *wizard) operandField(f *form, key, label, held string, op lexmechanica.
 			if strings.TrimSpace(s) != "" {
 				return fitting(v)(s)
 			}
-			if strings.TrimSpace(f.get(fmt.Sprintf("op:%d", at+1))) != "" {
+			if strings.TrimSpace(f.get(fmt.Sprintf("op:%d", at+1))) != "" || strings.TrimSpace(f.get("more")) != "" {
 				return errors.New("it must be spoken before the word that follows it")
 			}
 			return nil

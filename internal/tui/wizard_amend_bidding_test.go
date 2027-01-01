@@ -198,6 +198,25 @@ func TestWizard_AnOptionalWordMayBeLeftOut(t *testing.T) {
 	h.mustNotShow("no longer fits")
 }
 
+// Left out, it must not let a word after it take its place.
+func TestWizard_AWordTakesNoOthersPlace(t *testing.T) {
+	h, _ := withRig(t)
+	h.keys("n")
+	h.typeText("advance")
+	h.keys("tab", "tab", "space", "ctrl+s", "a", "3", "enter")
+	h.typeText("preset")
+	h.keys("enter")
+	h.typeText("mark")
+	h.keys("enter")
+	h.focusOn("more")
+	h.typeText("lead")
+	h.keys("ctrl+s")
+	h.mustShow("it must be spoken before the word that follows it")
+	h.typeText("2")
+	h.keys("ctrl+s")
+	h.mustShow("rig preset mark 2 lead")
+}
+
 // The omens of another machine-spirit are judged, and told at once.
 func TestWizard_OmensOfAnotherSpiritAreJudged(t *testing.T) {
 	h, _ := withRig(t)
