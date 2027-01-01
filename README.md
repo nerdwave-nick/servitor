@@ -126,13 +126,15 @@ Every key is optional except the pattern:
   "vox": "auto",             // "notify-send": the desktop hears every invocation; "off": none
   "chronicle": "~/.local/state/servitor/chronicle.jsonl",
   "intercessor": "auto",     // who asks the proof for exalted words: "sudo", "run0" or "pkexec"
+  "interrogator": "auto",    // who asks for consent: "terminal", "logis", or "off" for nobody
 }
 ```
 
 For each order the rune outranks the environment, the environment outranks
 the settings, and the settings outrank the servitor's own default. The
 `intercessor` knows no rune and no environment: the settings alone name it
-(see [Exalted subjects and observances](#exalted-subjects-and-observances)).
+(see [Exalted subjects and observances](#exalted-subjects-and-observances)),
+and so it is with the `interrogator` (see [Lexmechanics](#lexmechanics)).
 
 ## Anatomy of a rite
 
@@ -262,7 +264,7 @@ A **subject** is one thing a rite reads and sets. Every subject bears a
 | `sanctum` | `vessel`, `ward`, `glyph`, `closing-glyph`, `consecrate` | scripture | the aspect its marker names | rewriting its warded region and marker |
 | `transcription` | `vessel`, `seal`, `zeal` | scripture, or `null` (no vessel) | the vessel's scripture | writing or striking the vessel |
 | `tether` | `tether` (the bound name), `zeal` | an anchor, or `null` (unbound) | where the name leads | binding, rebinding or unbinding it |
-| `machine-spirit` | `auspex`, `enact`, `tongue`, `patience`, `relics`; or `lexmechanic`, `spirit`, `patience` | words | its `auspex`, or its lexmechanic | its `enact` words, or its lexmechanic |
+| `machine-spirit` | `auspex`, `enact`, `tongue`, `patience`, `relics`; or `lexmechanic`, `spirit`, `consent`, `patience` | words | its `auspex`, or its lexmechanic | its `enact` words, or its lexmechanic |
 
 Paths of vessels, tethers, anchors, scrolls and tomes expand a leading `~`
 and `$NAMES`, and a path not rooted at `/` is reckoned from the `rites/` hall.
@@ -428,7 +430,7 @@ that name them.
 | `name` | Required; unique among the observances, named as subjects are. |
 | `designation` | `incantation` (one line of `words` for the tongue) or `litany` (a whole `scroll`). |
 | `words` | An incantation's command, plain words that may hold placeholders. |
-| `lexmechanic`, `spirit` | In place of `words`: what a lexmechanic is bidden. See [Lexmechanics](#lexmechanics). |
+| `lexmechanic`, `spirit`, `consent` | In place of `words`: what a lexmechanic is bidden. See [Lexmechanics](#lexmechanics). |
 | `scroll`, `offerings` | A litany's scroll, and what is laid before it: each offering handed over exactly as written, never split, never interpreted by a tongue, its placeholders filled and a leading `~/` borne to the invoker's home. |
 | `tongue`, `patience` | As for a machine-spirit. |
 | `reversion` | Words spoken should the invocation fall after this observance was spoken. |
@@ -603,7 +605,7 @@ The death-mark tells how it ended, with or without `--binharic`:
 |---|---|
 | 0 | triumphed, or found nothing to change |
 | 1 | was reverted: something fell and every change was restored |
-| 2 | was refused before anything was touched: the pre-flight forbade it, the rite or aspect is unknown, words strayed after an edict, a rune was malformed, or — for [exalted subjects and observances](#exalted-subjects-and-observances) — the sanction lapsed or was never laid, no intercessor answered, or the master's proof was dismissed |
+| 2 | was refused before anything was touched: the pre-flight forbade it, the rite or aspect is unknown, words strayed after an edict, a rune was malformed, or — for [exalted subjects and observances](#exalted-subjects-and-observances) — the sanction lapsed or was never laid, no intercessor answered, or the master's proof was dismissed — or a lexmechanic needed a [consent](#lexmechanics) that was withheld |
 | 3 | faltered: something fell and a restoration fell too |
 
 ### Lexmechanics
@@ -655,9 +657,24 @@ An incantation, of an observance or an edict, bids one in place of `words`:
   observance is spoken where it is written; should it undo a subject, the
   rite falls.
 * **Consent.** Some deeds have a price, such as the loss of what was never
-  saved. The lexmechanic then changes nothing and asks; the invocation falls
-  with its question and is reverted. Undoing an invocation is consent in
-  itself: nobody is asked amid a reversion.
+  saved. Before anything is touched, every lexmechanic foresees what it is
+  about to do, and what they ask is put to you together, each question once:
+
+  ```console
+  ❯ servitor invoke focus focus
+  ⚙ The rite "focus" awaits your consent:
+    Recalling another preset discards the unsaved changes to "Lead".  (preset)
+  Do you consent? [y/N]
+  ```
+
+  You are asked at the terminal when one attends, in a dialog of the cogitator,
+  and otherwise through a window of [logis](https://github.com/nerdwave-nick/logis),
+  which counts 10s without an answer as a refusal (settings: `interrogator`).
+  Refused, nothing was touched. A question that rises only amid the liturgy is
+  asked there, and a refusal reverts the rite. `"consent": true` beside the
+  lexmechanic consents beforehand for that one subject, observance or verse, and
+  the rune `--consent` for everything in one invocation. Undoing an invocation is
+  consent in itself: nobody is asked amid a reversion.
 * **A lexmechanic that cannot read its machine-spirit** leaves it untouched:
   the invocation falls, telling what the lexmechanic lamented. A subject that
   was mute is read once more when its turn comes, for one set before it may

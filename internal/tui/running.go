@@ -71,7 +71,7 @@ type runningScreen struct {
 // the cogitator does not end before it has ended.
 func (m *model) isRunning() bool {
 	switch s := m.screen.(type) {
-	case *runningScreen:
+	case *runningScreen, *consentScreen:
 		return true
 	case *sanctionScreen:
 		return s.proving
@@ -99,7 +99,7 @@ func (m *model) invoke(r *librarium.Rite, aspect string, runes map[string]string
 	m.screen = rs
 	s, send, c := m.s, m.send, m.intercede()
 	p := rituals.Petition{Rite: r.Name, Aspect: aspect, Runes: runes, Herald: herald{send},
-		Exaltation: c.exaltation(), Commence: commence(r, send)}
+		Exaltation: c.exaltation(), Commence: commence(r, send), Interrogate: m.interrogate()}
 	m.running.Add(1)
 	go func() {
 		defer m.running.Done()
@@ -143,6 +143,7 @@ func (m *model) invoked(msg invokedMsg) tea.Cmd {
 	}
 	m.reload(name)
 	var hs invocation.Heresies
+	var unconsented *invocation.Unconsented
 	switch {
 	case errors.As(err, &hs):
 		forbids := "The pre-flight forbids invoking " + name + " into " + res.Options.Aspect
@@ -152,6 +153,11 @@ func (m *model) invoked(msg invokedMsg) tea.Cmd {
 		m.screen = newTextScreen("The pre-flight forbids the invocation",
 			m.t.text.Render(forbids+"; nothing was touched.")+"\n\n"+m.foresight(res, err))
 		return nil
+	case errors.As(err, &unconsented):
+		if unconsented.Unasked == nil {
+			return m.notify(toastErr, "You withheld your consent; nothing was touched.")
+		}
+		return m.notify(toastErr, err.Error())
 	case err != nil && res.Rite != nil && res.Rite.Exalted():
 		b := append([]string{m.t.danger.Render("✠ " + err.Error()), "", m.t.text.Render("Nothing was touched: " +
 			"not one verse of the " + riteNoun(edict) + " " + name + " was performed.")}, m.spoken(msg.words)...)

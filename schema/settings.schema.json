@@ -35,6 +35,11 @@
       "enum": ["auto", "sudo", "run0", "pkexec"],
       "default": "auto"
     },
+    "interrogator": {
+      "description": "Where the master is asked for the consent a lexmechanic needs: \"auto\" asks at the terminal when one attends the invocation and through a window of logis otherwise, \"terminal\" and \"logis\" ask there alone, and \"off\" asks nobody, so that whatever needs consent is refused. The cogitator always asks by a dialog of its own.",
+      "enum": ["auto", "terminal", "logis", "off"],
+      "default": "auto"
+    },
     "$schema": {
       "description": "The schema these orders are written against, for the editors of the faithful. The servitor accepts it and heeds it not.",
       "type": "string"

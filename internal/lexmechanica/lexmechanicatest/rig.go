@@ -27,7 +27,8 @@ type Rig struct {
 }
 
 // litany is the rig. It notes every command it hears in the scripture
-// "heard". A recall of a preset while "unsaved" stands asks for consent,
+// "heard". A recall of a preset while "unsaved" stands asks for consent, and
+// so it does when foreseen, which changes nothing;
 // and "fell" makes the next enact of a mute fall once it is done. While
 // "brings" stands, a recalled preset brings the scene C and its own mutes, off,
 // and a scene its own mute of 2B, off. While "lends" stands, the row 2B is in
@@ -36,11 +37,18 @@ const litany = `#!/bin/sh
 hall='HALL'
 echo "$*" >> "$hall/heard"
 spirit=$1 verb=$2; shift 2
-consent=
-[ "$1" = --consent ] && { consent=yes; shift; }
-[ "$1" = -- ] && shift
+consent= foresee=
+while :; do case "$1" in
+  --consent) consent=yes; shift ;;
+  --foresee) foresee=yes; shift ;;
+  --) shift; break ;;
+  *) break ;;
+esac; done
 ask() {
-  [ -e "$hall/unsaved" ] && [ -z "$consent" ] || { rm -f "$hall/unsaved"; return 0; }
+  if [ ! -e "$hall/unsaved" ] || [ -n "$consent" ]; then
+    [ -z "$foresee" ] || { echo 'Would recall it.'; exit 0; }
+    rm -f "$hall/unsaved"; return 0
+  fi
   echo 'Recalling discards what was never saved.'
   echo 'rig: nothing was changed' >&2
   exit 4
@@ -155,9 +163,9 @@ func program() *lexmechanic.Program {
 		{Name: "mute", Summary: "The mute of a row", Facets: []lexmechanic.Facet{{Name: "ROW", Value: lexmechanic.Choice("1A", "2B")}},
 			Omen: lexmechanic.Choice("on", "off"), Scan: scan, Enact: enact},
 		{Name: "level", Summary: "The level", Omen: lexmechanic.Number(nwcli.Between(-1, 1)), Scan: scan, Enact: enact},
-		{Name: "preset", Summary: "The preset", Omen: lexmechanic.Number(nwcli.AtLeast(0).Every(1)), Scan: scan, Enact: enact,
+		{Name: "preset", Summary: "The preset", Omen: lexmechanic.Number(nwcli.AtLeast(0).Every(1)), Scan: scan, Enact: enact, Foresees: true,
 			Sways:        []string{"scene"},
-			Incantations: []*lexmechanic.Incantation{{Name: "next", Summary: "The next preset", Run: speak}}},
+			Incantations: []*lexmechanic.Incantation{{Name: "next", Summary: "The next preset", Run: speak, Foresees: true}}},
 		{Name: "dirty", Summary: "Whether anything is unsaved", Omen: lexmechanic.Choice("yes", "no"), Scan: scan},
 		{Name: "pulse", Summary: "A pulse that cannot be read", Omen: lexmechanic.Free(), Enact: enact},
 	}}

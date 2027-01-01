@@ -217,4 +217,6 @@ func (s *speaker) revert() (bool, error) {
 	return true, nil
 }
 
+func (s *speaker) petition() (*bidden, voice) { return s.bidden, s.voice(nil) }
+
 func (s *speaker) uttered() (said, unsaid string) { return s.said, s.unsaid }

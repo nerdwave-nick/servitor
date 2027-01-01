@@ -197,6 +197,9 @@ func (m *model) foresight(res rituals.Result, err error) string {
 			b = append(b, st.Render(line))
 		}
 	}
+	for _, q := range res.Questions {
+		b = append(b, t.warn.Render("consent will be asked for "+strings.Join(q.Askers, ", ")+": "+q.Words))
+	}
 	return strings.Join(append(b, t.dim.Render("Nothing was performed.")), "\n")
 }
 

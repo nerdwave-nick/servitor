@@ -107,7 +107,7 @@ func (e *examiner) subjectBidding(env librarium.Environment, i int, ms *librariu
 			omen = strings.TrimSpace(omen)
 			ptr = mapPointer(subjectAt(i, "omens"), ms.Omens, aspect)
 		}
-		_, err := l.Enact(spirit, omen, false)
+		_, err := l.Enact(spirit, omen, lexmechanica.Plainly)
 		var unknown *lexmechanica.UnknownOmen
 		if err != nil && !errors.As(err, &unknown) {
 			ptr = subjectAt(i, "spirit")
@@ -133,7 +133,7 @@ func (e *examiner) incantationBidding(env librarium.Environment, ptr string, b *
 		if !ok {
 			continue
 		}
-		if _, err := l.Incantation(spirit, false); err != nil && e.once(ptr+err.Error()) {
+		if _, err := l.Incantation(spirit, lexmechanica.Plainly); err != nil && e.once(ptr+err.Error()) {
 			e.note(librarium.Heresy, ptr+"/spirit", "%v", err)
 		}
 	}

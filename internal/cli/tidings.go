@@ -77,6 +77,9 @@ func printForesight(w io.Writer, res rituals.Result) {
 			foreseeSpeech(w, *f.Speech)
 		}
 	}
+	for _, q := range res.Questions {
+		fmt.Fprintf(w, "consent will be asked for %s: %s\n", strings.Join(q.Askers, ", "), q.Words)
+	}
 	fmt.Fprintln(w, "Nothing was performed.")
 }
 

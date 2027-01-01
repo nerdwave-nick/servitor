@@ -79,7 +79,7 @@ func TestResolve_SettingsOnlyOrdersOverDefault(t *testing.T) {
 func TestResolve_WithoutSettingsYieldsDefaults(t *testing.T) {
 	var s *Settings
 	o := s.Resolve(Runes{}, environ(map[string]string{"XDG_STATE_HOME": "/state"}))
-	want := Orders{Tongue: "bash", Chronicle: "/state/servitor/chronicle.jsonl", Vox: VoxAuto, Patience: 30 * time.Second}
+	want := Orders{Tongue: "bash", Chronicle: "/state/servitor/chronicle.jsonl", Vox: VoxAuto, Patience: 30 * time.Second, Interrogator: InterrogatorAuto}
 	if o != want {
 		t.Fatalf("orders %+v, want %+v", o, want)
 	}

@@ -76,7 +76,7 @@
         "$ref": "#/$defs/name",
         "not": {
           "description": "The runes the servitor bears for its own rituals, which no inscription may take as its name.",
-          "enum": ["foresee", "silence", "librarium", "chronicle", "log", "help", "binharic", "json"]
+          "enum": ["foresee", "silence", "consent", "librarium", "chronicle", "log", "help", "binharic", "json"]
         }
       },
       "additionalProperties": {"$ref": "#/$defs/inscription"}
@@ -329,7 +329,7 @@
       "description": "A subject read by its auspex and set by its enact words, or read and set by a lexmechanic: one omen for each aspect, the aspect's own name when \"omens\" is unwritten.",
       "type": "object",
       "required": ["name", "designation"],
-      "if": {"anyOf": [{"required": ["lexmechanic"]}, {"required": ["spirit"]}]},
+      "if": {"anyOf": [{"required": ["lexmechanic"]}, {"required": ["spirit"]}, {"required": ["consent"]}]},
       "then": {"$ref": "#/$defs/biddenSubject"},
       "else": {"required": ["enact"]},
       "additionalProperties": false,
@@ -349,6 +349,7 @@
         "enact": {"description": "The words that set the machine-spirit into each omen, which they hear as {{omen}} and SERVITOR_OMEN.", "$ref": "#/$defs/byOmen", "minProperties": 1},
         "lexmechanic": {"description": "The enlisted lexmechanic that reads the machine-spirit and sets it, in place of words written here.", "$ref": "#/$defs/name"},
         "spirit": {"description": "The machine-spirit of the lexmechanic, then its facets, such as [\"mute\", \"2B\"].", "$ref": "#/$defs/spirit"},
+        "consent": {"description": "Whether the master consents beforehand to whatever the lexmechanic would ask of this; it then never asks.", "type": "boolean", "default": false},
         "tongue": {"description": "The program in which its words are spoken; the rite's tongue when unwritten.", "$ref": "#/$defs/word"},
         "patience": {"description": "How long its enact words may labour before they are slain and deemed fallen.", "$ref": "#/$defs/patience"},
         "relics": {"description": "The scriptures its exalted words read beside them.", "$ref": "#/$defs/relics"}
@@ -412,7 +413,7 @@
       "description": "An observance that speaks one line of words.",
       "type": "object",
       "required": ["name", "designation"],
-      "if": {"anyOf": [{"required": ["lexmechanic"]}, {"required": ["spirit"]}]},
+      "if": {"anyOf": [{"required": ["lexmechanic"]}, {"required": ["spirit"]}, {"required": ["consent"]}]},
       "then": {"$ref": "#/$defs/biddenSpeech"},
       "else": {"required": ["words"]},
       "additionalProperties": false,
@@ -425,6 +426,7 @@
         "words": {"description": "The words spoken, once for every aspect.", "$ref": "#/$defs/command"},
         "lexmechanic": {"description": "The enlisted lexmechanic that is bidden, in place of words written here.", "$ref": "#/$defs/name"},
         "spirit": {"description": "The machine-spirit of the lexmechanic, then its incantation and what that is offered, such as [\"preset\", \"next\"].", "$ref": "#/$defs/spirit"},
+        "consent": {"description": "Whether the master consents beforehand to whatever the lexmechanic would ask of this; it then never asks.", "type": "boolean", "default": false},
         "tongue": {"description": "The program in which the words are spoken.", "$ref": "#/$defs/word"},
         "patience": {"description": "How long the words may labour before they are slain and deemed fallen.", "$ref": "#/$defs/patience"},
         "reversion": {"description": "The words that undo the observance should the invocation fall.", "$ref": "#/$defs/plain"},
@@ -468,7 +470,7 @@
       "description": "An entry of an edict that speaks one line of words.",
       "type": "object",
       "required": ["designation"],
-      "if": {"anyOf": [{"required": ["lexmechanic"]}, {"required": ["spirit"]}]},
+      "if": {"anyOf": [{"required": ["lexmechanic"]}, {"required": ["spirit"]}, {"required": ["consent"]}]},
       "then": {"$ref": "#/$defs/biddenSpeech"},
       "else": {"required": ["words"]},
       "additionalProperties": false,
@@ -478,6 +480,7 @@
         "words": {"description": "The words spoken, written once.", "$ref": "#/$defs/command"},
         "lexmechanic": {"description": "The enlisted lexmechanic that is bidden, in place of words written here.", "$ref": "#/$defs/name"},
         "spirit": {"description": "The machine-spirit of the lexmechanic, then its incantation and what that is offered, such as [\"preset\", \"next\"].", "$ref": "#/$defs/spirit"},
+        "consent": {"description": "Whether the master consents beforehand to whatever the lexmechanic would ask of this; it then never asks.", "type": "boolean", "default": false},
         "tongue": {"description": "The program in which the words are spoken.", "$ref": "#/$defs/word"},
         "patience": {"description": "How long the words may labour before they are slain and deemed fallen.", "$ref": "#/$defs/patience"},
         "reversion": {"description": "The words that undo this entry should the proclaiming fall.", "$ref": "#/$defs/plain"},

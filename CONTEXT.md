@@ -291,7 +291,7 @@ The place where rites are kept (`rites/`) together with the settings. Rune
 
 **Settings**:
 The servitor's standing orders in the Librarium's `servitor.json`: `pattern`,
-`tongue`, `chronicle`, `vox`, `patience`, `intercessor`.
+`tongue`, `chronicle`, `vox`, `patience`, `intercessor`, `interrogator`.
 
 **Sanction**:
 The master's leave for a rite's exalted subjects and observances (an edict's exalted
@@ -317,6 +317,15 @@ no more until sanctioned anew. Ritual: `servitor abjure <rite>`, or `--all`.
 The one who vouches for the master before an exalted servitor is raised — `sudo`,
 `run0` or `pkexec`, or `auto` to let the servitor choose by whether a terminal attends
 the invocation. Settings key `intercessor`.
+
+**Consent**:
+The master's leave for a deed of a lexmechanic that has a price, asked before anything is
+touched, or given beforehand: key `consent` beside `lexmechanic`, rune `--consent`.
+
+**Interrogator**:
+The one who asks the master for their consent — at the terminal, or through a window of
+logis, or `auto` to let the servitor choose by whether a terminal attends; the cogitator
+asks by itself. Settings key `interrogator`.
 
 **Chronicle**:
 The record of every invocation ever performed — for a rite of aspects, the subjects it

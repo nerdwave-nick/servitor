@@ -15,7 +15,7 @@ import (
 const SettingsName = "servitor.json"
 
 // SettingsKeys are the keys of the settings, in the order of the codex.
-var SettingsKeys = []string{"pattern", "tongue", "chronicle", "vox", "patience", "intercessor", SchemaKey}
+var SettingsKeys = []string{"pattern", "tongue", "chronicle", "vox", "patience", "intercessor", "interrogator", SchemaKey}
 
 // The vox of the settings: whether tidings reach the desktop.
 const (
@@ -40,6 +40,8 @@ type Settings struct {
 	// Intercessor is one of Intercessors, or "" when not written. It is
 	// judged, yet no invocation heeds it so far.
 	Intercessor string
+	// Interrogator is one of Interrogators, or "" when not written.
+	Interrogator string
 }
 
 // SettingsPath returns where the settings of the Librarium dir are kept.
@@ -122,6 +124,9 @@ func (d *decoder) decodeSettings(root *hujson.Value, s *Settings) {
 	if m, ok := fs.get("intercessor"); ok {
 		s.Intercessor = d.intercessor(m.val)
 	}
+	if m, ok := fs.get("interrogator"); ok {
+		s.Interrogator = d.interrogator(m.val)
+	}
 }
 
 // vox decodes the vox of the settings; "" when heretical.
@@ -164,5 +169,33 @@ func (d *decoder) intercessor(v *hujson.Value) string {
 	d.heresy(v, "%q is no intercessor the codex knows; the \"intercessor\" of the settings must be %q, that "+
 		"the servitor chooses one by whether a terminal attends the invocation, or %q, %q or %q, that it calls "+
 		"upon that one alone", s, IntercessorAuto, IntercessorSudo, IntercessorRun0, IntercessorPkexec)
+	return ""
+}
+
+// The interrogators of the settings: where the master is asked for the
+// consent a lexmechanic needs, outside the cogitator, which asks by itself.
+const (
+	InterrogatorAuto     = "auto" // the terminal when one attends, else logis
+	InterrogatorTerminal = "terminal"
+	InterrogatorLogis    = "logis"
+	InterrogatorOff      = "off" // nobody is asked, and what needs consent is refused
+)
+
+// Interrogators are the interrogators the settings may name.
+var Interrogators = []string{InterrogatorAuto, InterrogatorTerminal, InterrogatorLogis, InterrogatorOff}
+
+// interrogator decodes the interrogator of the settings; "" when heretical.
+func (d *decoder) interrogator(v *hujson.Value) string {
+	s, ok := d.str(v, `the "interrogator" of the settings`)
+	if !ok {
+		return ""
+	}
+	if slices.Contains(Interrogators, s) {
+		return s
+	}
+	d.heresy(v, "%q is no interrogator the codex knows; the \"interrogator\" of the settings must be %q, that the master "+
+		"is asked at the terminal when one attends and through logis otherwise, %q or %q, that they are asked there alone, "+
+		"or %q, that nobody is asked and whatever needs consent is refused", s, InterrogatorAuto, InterrogatorTerminal,
+		InterrogatorLogis, InterrogatorOff)
 	return ""
 }

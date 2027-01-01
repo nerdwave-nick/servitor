@@ -56,6 +56,9 @@ type Options struct {
 	// Env is the environment that places the enlistments of lexmechanics;
 	// nil is the servitor's own.
 	Env librarium.Environment
+	// Consents are what the master consents to; nil consents to nothing, and
+	// asks nobody.
+	Consents *Consents
 	// Herald hears the vox-casts and the failure of the performance; nil
 	// hears nothing.
 	Herald Herald

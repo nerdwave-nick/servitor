@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"math/rand/v2"
@@ -113,6 +114,17 @@ func (n *narration) Proclaim(p invocation.Proclamation) {
 			fmt.Fprintln(n.w, "✠ "+m.Flavour)
 		}
 	}
+}
+
+// unanswered tells the desktop of an invocation refused because nobody
+// answered for the master, when no terminal tells them. One they refused
+// themselves needs no telling.
+func (n *narration) unanswered(r *librarium.Rite, aspect string, err error) {
+	var u *invocation.Unconsented
+	if n.desktop == nil || n.live || !errors.As(err, &u) || u.Unasked == nil {
+		return
+	}
+	n.desktop.Send(vox.Unanswered(r.Name, aspect, u))
 }
 
 // end lets the desktop rest and closes the report of a triumph: without a

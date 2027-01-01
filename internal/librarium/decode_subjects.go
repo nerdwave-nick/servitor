@@ -201,9 +201,16 @@ func (s stepDecoder) bidding(displaced ...string) *Bidding {
 			d.heresy(spirit.key, "%s names a \"spirit\", yet no \"lexmechanic\" that knows it — name the lexmechanic, or "+
 				"strike the spirit", s.what)
 		}
+		if c, ok := s.fs.get("consent"); ok {
+			d.heresy(c.key, "%s gives its \"consent\" beforehand, yet names no \"lexmechanic\", which alone ever asks for it — "+
+				"strike the key", s.what)
+		}
 		return nil
 	}
 	b := &Bidding{}
+	if c, ok := s.fs.get("consent"); ok {
+		b.Consent = d.boolean(c.val, s.field("consent"))
+	}
 	if b.Lexmechanic, ok = d.word(m.val, s.field("lexmechanic")); ok && !ValidName(b.Lexmechanic) {
 		d.heresy(m.val, "%q is no fit name for a lexmechanic: it must begin with a letter or digit and continue only "+
 			"with letters, digits, '.', '_' or '-'", b.Lexmechanic)

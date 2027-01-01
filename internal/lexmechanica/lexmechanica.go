@@ -146,12 +146,21 @@ func (e *Enlisted) Scan(spirit []string) ([]string, error) {
 	if err := e.facets(m, spirit[1:]); err != nil {
 		return nil, err
 	}
-	return e.argv(m.Scan, spirit[1:], false), nil
+	return e.argv(m.Scan, spirit[1:], Plainly), nil
 }
 
-// Enact is the command that brings the machine-spirit into omen. Consented,
-// it goes ahead where it would otherwise ask for consent.
-func (e *Enlisted) Enact(spirit []string, omen string, consented bool) ([]string, error) {
+// Manner is how a command is bidden.
+type Manner int
+
+const (
+	Plainly   Manner = iota // it asks for consent where it needs it
+	Consented               // it goes ahead where it would otherwise ask
+	Foreseen                // it changes nothing, and only tells what it would do or ask
+)
+
+// Enact is the command that brings the machine-spirit into omen; nil when
+// it is to be foreseen and cannot be.
+func (e *Enlisted) Enact(spirit []string, omen string, in Manner) ([]string, error) {
 	m, err := e.spirit(spirit)
 	if err != nil {
 		return nil, err
@@ -166,7 +175,7 @@ func (e *Enlisted) Enact(spirit []string, omen string, consented bool) ([]string
 	if err := fits(all[len(all)-1].Value, omen); err != nil {
 		return nil, &UnknownOmen{fmt.Errorf("the machine-spirit %q of the lexmechanic %q knows no omen %w", spirit[0], e.Lexicon.Name, err)}
 	}
-	return e.argv(m.Enact, append(slices.Clone(spirit[1:]), omen), consented), nil
+	return e.argv(m.Enact, append(slices.Clone(spirit[1:]), omen), in), nil
 }
 
 // UnknownOmen is the heresy of an omen the machine-spirit does not know.
@@ -187,8 +196,9 @@ func (e *Enlisted) Numbered(spirit []string) bool {
 
 // Incantation is the command of an incantation: its words name the
 // machine-spirit, then one of its incantations and the operands it takes,
-// or "enact" with the facets and the omen.
-func (e *Enlisted) Incantation(words []string, consented bool) ([]string, error) {
+// or "enact" with the facets and the omen. It is nil when it is to be foreseen
+// and cannot be.
+func (e *Enlisted) Incantation(words []string, in Manner) ([]string, error) {
 	m, err := e.spirit(words)
 	if err != nil {
 		return nil, err
@@ -202,7 +212,7 @@ func (e *Enlisted) Incantation(words []string, consented bool) ([]string, error)
 			return nil, fmt.Errorf("the words enact the machine-spirit %q of the lexmechanic %q, yet name no omen", words[0], e.Lexicon.Name)
 		}
 		last := len(words) - 1
-		return e.Enact(append([]string{words[0]}, words[2:last]...), words[last], consented)
+		return e.Enact(append([]string{words[0]}, words[2:last]...), words[last], in)
 	}
 	i := slices.IndexFunc(m.Incantations, func(in []string) bool { return len(in) == 2 && in[1] == words[1] })
 	if i < 0 {
@@ -230,7 +240,7 @@ func (e *Enlisted) Incantation(words []string, consented bool) ([]string, error)
 			return nil, fmt.Errorf("the incantation %q of the machine-spirit %q cannot be spoken with %w", words[1], words[0], err)
 		}
 	}
-	return e.argv(m.Incantations[i], offered, consented), nil
+	return e.argv(m.Incantations[i], offered, in), nil
 }
 
 // known names the incantations of m.
@@ -307,14 +317,21 @@ func (e *Enlisted) command(path []string) *nwcli.CommandDescription {
 	return c
 }
 
-// argv is the command at path with its operands. Operands that begin with a
+// argv is the command at path with its operands, bidden in the manner in; nil
+// when it knows no such manner of being foreseen. Operands that begin with a
 // dash are set apart by "--", lest they be read as runes.
-func (e *Enlisted) argv(path, operands []string, consented bool) []string {
+func (e *Enlisted) argv(path, operands []string, in Manner) []string {
 	argv := append([]string{e.Binary.Path}, path...)
-	if consented && slices.ContainsFunc(e.command(path).Flags, func(f nwcli.FlagDescription) bool {
-		return f.Name == lexmechanic.FlagConsent
-	}) {
+	knows := func(flag string) bool {
+		return slices.ContainsFunc(e.command(path).Flags, func(f nwcli.FlagDescription) bool { return f.Name == flag })
+	}
+	switch {
+	case in == Consented && knows(lexmechanic.FlagConsent):
 		argv = append(argv, "--"+lexmechanic.FlagConsent)
+	case in == Foreseen && !knows(lexmechanic.FlagForesee):
+		return nil
+	case in == Foreseen:
+		argv = append(argv, "--"+lexmechanic.FlagForesee)
 	}
 	if slices.ContainsFunc(operands, func(o string) bool { return strings.HasPrefix(o, "-") }) {
 		argv = append(argv, "--")

@@ -48,7 +48,7 @@ var settingsHeresies = []struct {
 	{"pattern no string", `{"pattern": 1}`, "numerals of the old tongue", `1}`},
 	{"pattern unknown mark", `{"pattern": "Mark III"}`, `forged to read only "Mark I"`, `"Mark III"`},
 	{"unknown key", `{"pattern": "Mark I", "shell": "zsh"}`,
-		`the key "shell" is not written in the codex for the settings; strike it, or write one of the keys the codex knows there: "pattern", "tongue", "chronicle", "vox", "patience", "intercessor", "$schema"`, `"shell"`},
+		`the key "shell" is not written in the codex for the settings; strike it, or write one of the keys the codex knows there: "pattern", "tongue", "chronicle", "vox", "patience", "intercessor", "interrogator", "$schema"`, `"shell"`},
 	{"key twice", `{"pattern": "Mark I", "vox": "off", "vox": "off"}`, `the key "vox" is written twice`, `"vox": "off"}`},
 	{"patience unreadable", `{"pattern": "Mark I", "patience": "soon"}`, `"soon" is no measure of patience the servitor understands; the "patience" of the settings`, `"soon"`},
 	{"patience nothing", `{"pattern": "Mark I", "patience": "0s"}`, `"0s" is no measure of patience`, `"0s"`},
@@ -115,7 +115,7 @@ func TestLoadSettings_AbsentScriptureYieldsDefaults(t *testing.T) {
 		t.Fatalf("settings %+v, findings %v", *s, fs)
 	}
 	o := s.Resolve(Runes{}, environ(map[string]string{"HOME": "/home/adept"}))
-	want := Orders{Tongue: "bash", Chronicle: "/home/adept/.local/state/servitor/chronicle.jsonl", Vox: VoxAuto, Patience: 30 * time.Second}
+	want := Orders{Tongue: "bash", Chronicle: "/home/adept/.local/state/servitor/chronicle.jsonl", Vox: VoxAuto, Patience: 30 * time.Second, Interrogator: InterrogatorAuto}
 	if o != want {
 		t.Fatalf("orders %+v, want %+v", o, want)
 	}
@@ -157,5 +157,18 @@ func TestLoad_CarriesTheSettingsOfItsLibrarium(t *testing.T) {
 	}
 	if c := Load(t.TempDir()); c.Settings == nil || *c.Settings != (Settings{Path: filepath.Join(c.Dir, SettingsName)}) {
 		t.Fatalf("a Librarium without settings: %+v", c.Settings)
+	}
+}
+
+func TestParseSettings_TheInterrogator(t *testing.T) {
+	for _, name := range Interrogators {
+		s, fs := ParseSettings(settingsPath, []byte(`{"pattern": "Mark II", "interrogator": "`+name+`"}`))
+		if len(fs) != 0 || s.Interrogator != name || s.Resolve(Runes{}, environ(nil)).Interrogator != name {
+			t.Errorf("%s: %+v, %v", name, s, fs)
+		}
+	}
+	s, fs := ParseSettings(settingsPath, []byte(`{"pattern": "Mark II", "interrogator": "fuzzel"}`))
+	if s.Interrogator != "" || len(findingsWith(fs, `"fuzzel" is no interrogator the codex knows`)) != 1 {
+		t.Errorf("fuzzel: %+v, %v", s, fs)
 	}
 }

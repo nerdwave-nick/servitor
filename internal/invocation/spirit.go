@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/nerdwave-nick/servitor/internal/lexmechanica"
 	"github.com/nerdwave-nick/servitor/internal/librarium"
 	"github.com/nerdwave-nick/servitor/internal/placeholder"
 )
@@ -144,6 +145,8 @@ func (s *spiritStep) foresee() Foresight {
 	return Foresight{Verse: s.v, Speech: &sp}
 }
 
+func (s *spiritStep) petition() (*bidden, voice) { return s.bidden, s.voice(nil, s.omen) }
+
 func (s *spiritStep) uttered() (said, unsaid string) { return s.said, s.unsaid }
 func (s *spiritStep) lend(x Exalter)                 { s.x = x }
 func (s *spiritStep) exaltedAt() string              { return s.at }
@@ -269,11 +272,11 @@ func (s *spiritStep) reenact(omen string) (err error) {
 	if s.bidden != nil {
 		// The master bade the rite stand or fall as one, which is consent to
 		// whatever undoing it costs: nobody is asked amid a reversion.
-		argv, err := s.bidden.Enact(s.bidden.spirit, omen, true)
+		argv, err := s.bidden.Enact(s.bidden.spirit, omen, lexmechanica.Consented)
 		if err != nil {
 			return fmt.Errorf("the omen %q cannot be restored: %w", omen, err)
 		}
-		s.unsaid, _, err = s.bidden.bid(context.Background(), s.voice(argv, omen))
+		s.unsaid, _, _, err = s.bidden.command(context.Background(), s.voice(argv, omen))
 		return fell(err)
 	}
 	text, _ := s.ms.Enact.For(omen)

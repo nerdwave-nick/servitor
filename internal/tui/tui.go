@@ -211,6 +211,13 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, cmd
 	case provenMsg:
 		return m, m.proven(msg)
+	case consentMsg:
+		if rs, ok := m.screen.(*runningScreen); ok {
+			m.screen = &consentScreen{consentMsg: msg, running: rs}
+			return m, nil
+		}
+		msg.answer <- false
+		return m, nil
 	case lendMsg:
 		return m, m.lend(msg.l)
 	case reclaimedMsg:

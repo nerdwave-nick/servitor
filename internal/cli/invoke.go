@@ -11,13 +11,14 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/nerdwave-nick/servitor/internal/interrogator"
 	"github.com/nerdwave-nick/servitor/internal/invocation"
 	"github.com/nerdwave-nick/servitor/internal/librarium"
 	"github.com/nerdwave-nick/servitor/internal/rituals"
 )
 
 // invokeRunes are the runes every invocation heeds.
-type invokeRunes struct{ foresee, silence, binharic bool }
+type invokeRunes struct{ foresee, silence, binharic, consent bool }
 
 func (a *app) newInvokeCmd() *cobra.Command {
 	runes := &invokeRunes{}
@@ -38,6 +39,8 @@ func (a *app) newInvokeCmd() *cobra.Command {
 		"divine the outcome without touching anything: each subject is read, none is set")
 	cmd.PersistentFlags().BoolVarP(&runes.silence, "silence", "s", false,
 		"perform the rite in reverent silence")
+	cmd.PersistentFlags().BoolVar(&runes.consent, "consent", false,
+		"consent beforehand to whatever a lexmechanic would ask, and be asked nothing")
 	const binharic = "speak the chronicled verdict in binharic for lesser machines, and narrate upon stderr"
 	cmd.PersistentFlags().BoolVar(&runes.binharic, "binharic", false, binharic)
 	cmd.PersistentFlags().BoolVar(&runes.binharic, "json", false, binharic)
@@ -184,7 +187,7 @@ func (a *app) invoke(cmd *cobra.Command, r *librarium.Rite, aspect string, ir in
 	}
 	s := a.servitor(cmd)
 	p := rituals.Petition{Rite: r.Name, Aspect: aspect, Runes: runes, Foresee: ir.foresee,
-		Exaltation: &rituals.Exaltation{}}
+		Exaltation: &rituals.Exaltation{}, Consented: ir.consent}
 	var told *narration
 	if !ir.foresee {
 		w := cmd.OutOrStdout()
@@ -193,11 +196,13 @@ func (a *app) invoke(cmd *cobra.Command, r *librarium.Rite, aspect string, ir in
 		}
 		told = newNarration(w, s.Orders().Vox, ir.silence)
 		p.Herald, p.Commence = told, told.commence
+		p.Interrogate = askers().Interrogator(s.Orders().Interrogator, deedOf(r))
 	}
 	ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
 	res, err := s.Invoke(ctx, p)
 	stop()
 	if told != nil {
+		told.unanswered(r, aspect, err)
 		told.end(res.Outcome)
 	}
 	for _, l := range res.Laments {
@@ -216,6 +221,19 @@ func (a *app) invoke(cmd *cobra.Command, r *librarium.Rite, aspect string, ir in
 		return nil
 	}
 	return judged(cmd.OutOrStdout(), r, res, ir.binharic)
+}
+
+// askers is where the master is asked for consent; replaced in tests.
+var askers = interrogator.Machine
+
+// deedOf names the rite or edict r as a question tells of it.
+func deedOf(r *librarium.Rite) string { return fmt.Sprintf("the %s %q", noun(r), r.Name) }
+
+func noun(r *librarium.Rite) string {
+	if r.Edict {
+		return "edict"
+	}
+	return "rite"
 }
 
 // invocationOf names the invocation of r into aspect, or the proclaiming
