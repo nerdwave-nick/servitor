@@ -131,6 +131,10 @@ func (e *Enlisted) Reads(spirit []string) bool {
 	return err != nil || m.Scan != nil
 }
 
+// Sways reports whether setting the machine-spirit named by may change the
+// omen the one named on shows.
+func (e *Enlisted) Sways(by, on string) bool { return slices.Contains(e.Lexicon.Swayed(by), on) }
+
 // Scan is the command that prints the omen the machine-spirit shows; nil
 // when the lexmechanic cannot read it. spirit names the machine-spirit and
 // its facets.

@@ -109,6 +109,11 @@ The words that follow the name of a lexmechanic when it is bidden: one of its
 machine-spirits and the facets that tell it apart, or an incantation of it and what that
 is offered. Key: `spirit`.
 
+**Sway**:
+A machine-spirit of a lexmechanic sways another when setting it may change the omen the
+other shows, as a preset brings its own mutes. Told by the lexicon; what sways is set, and
+restored, before what is swayed.
+
 **Enlistment**:
 The lexicon of a lexmechanic and the sigil of its binary, as the lexmechanic itself wrote
 them for the servitor. A binary that no longer bears that sigil is never awakened.

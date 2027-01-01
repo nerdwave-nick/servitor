@@ -137,7 +137,8 @@ type Invocation struct {
 	foresight []Foresight
 	heresies  Heresies
 	performed bool
-	unread    []string // the subjects the exalted servitor reads (see Unread)
+	idle      []*spiritStep // the machine-spirits found unchanged
+	unread    []string      // the subjects the exalted servitor reads (see Unread)
 }
 
 // Prepare runs the pre-flight of rite r for opts. The returned invocation
@@ -238,7 +239,12 @@ func uttered(step performer) (said, unsaid string) {
 // exalted servitor (finish, nil without one). A finish unheard after a
 // triumph is a fall at the last exalted step: every step is reverted. Only
 // then is the triumph told.
-func performAll(ctx context.Context, steps []performer, c *crier, finish func() error) Outcome {
+//
+// When every step was performed, hold proves once more that the whole holds
+// (see hold): a subject that no longer shows its omen is a fall like any
+// other. It may be nil.
+func performAll(ctx context.Context, steps []performer, idle []*spiritStep, c *crier,
+	hold func(context.Context) (*spiritStep, error), finish func() error) Outcome {
 	out := Outcome{Verdict: Triumph}
 	for k, step := range steps {
 		begun := ctx.Err() == nil
@@ -258,16 +264,24 @@ func performAll(ctx context.Context, steps []performer, c *crier, finish func() 
 		if !begun {
 			from = k - 1 // a step never begun has nothing to revert
 		}
-		revertFrom(&out, steps, from)
+		revertFrom(&out, steps, idle, from)
 		c.fell(step, out)
 		break
+	}
+	if out.Fell == nil && hold != nil {
+		if s, err := hold(ctx); err != nil {
+			out.Deeds = append(out.Deeds, Deed{Verse: s.v, Heresy: err})
+			out.Fell = &Fall{Verse: s.v, Heresy: err}
+			revertFrom(&out, steps, idle, len(steps)-1)
+			c.fell(s, out)
+		}
 	}
 	if finish != nil {
 		err := finish()
 		if last := lastExalted(steps); err != nil && out.Fell == nil && last >= 0 {
 			out.Fell = &Fall{Verse: steps[last].verse(), Heresy: fmt.Errorf("the exalted servitor never heard "+
 				"the finish, and reverts by itself what it performed: %w", err)}
-			revertFrom(&out, steps, len(steps)-1)
+			revertFrom(&out, steps, idle, len(steps)-1)
 			c.fell(steps[last], out)
 		}
 	}
@@ -275,17 +289,17 @@ func performAll(ctx context.Context, steps []performer, c *crier, finish func() 
 	return out
 }
 
-// revertFrom reverts steps from … 0, in reverse order, into out: a
-// failing reversion does not stop the others.
-func revertFrom(out *Outcome, steps []performer, from int) {
+// revertFrom reverts steps from … 0, in reverse order but for what sways
+// (see undone), into out: a failing reversion does not stop the others.
+func revertFrom(out *Outcome, steps []performer, idle []*spiritStep, from int) {
 	out.Verdict = Reverted
-	for j := from; j >= 0; j-- {
-		reverted, err := steps[j].revert()
+	for _, step := range undone(steps, idle, from) {
+		reverted, err := step.revert()
 		if !reverted && err == nil {
 			continue
 		}
-		_, unsaid := uttered(steps[j])
-		out.Reversions = append(out.Reversions, Reversion{Verse: steps[j].verse(), Heresy: err, Output: unsaid})
+		_, unsaid := uttered(step)
+		out.Reversions = append(out.Reversions, Reversion{Verse: step.verse(), Heresy: err, Output: unsaid})
 		if err != nil {
 			out.Verdict = Faltered
 		}

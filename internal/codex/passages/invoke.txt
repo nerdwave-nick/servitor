@@ -27,7 +27,10 @@ changing. When nothing changes, nothing is performed, and the invocation is
 still a triumph: the data-slate is written, the chronicle kept, and a
 "success" vox-cast still speaks.
 
-The changing subjects are set in written order. Before each, its introits
+The changing subjects are set in written order, save that one is set only
+after those that sway it (see lexmechanic). Once all is set, every
+machine-spirit is read once more, and one that no longer shows its omen is a
+fall: the whole target holds at the end, or nothing does. Before each, its introits
 not yet spoken; then the subject is set — a sanctum, transcription or tether
 written as its designation commands, a machine-spirit by its enact words for
 the omen commanded — and proven at once by a reading afresh, which must

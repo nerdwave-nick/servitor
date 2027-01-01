@@ -16,8 +16,9 @@ const envOmen = "SERVITOR_OMEN"
 // spirit examines a machine-spirit subject: the omen of the aspect invoked,
 // the enact words that set it, and what it was read to show. It is
 // unchanged when it was read to show that omen; one without an auspex, or
-// whose auspex was mute, is changing. It returns no foresight for a subject
-// found heretical.
+// whose auspex was mute, is changing. The step of an unchanged one is
+// returned too, unless it is exalted, for another subject may sway it. It
+// returns no foresight for a subject found heretical.
 func (p *preflight) spirit(i int, ms *librarium.MachineSpirit) (*Foresight, performer) {
 	omen, okOmen := p.omen(ms)
 	sp, okUtterance := p.utterance(librarium.Utterance{Tongue: ms.Tongue, Patience: ms.Patience})
@@ -55,10 +56,12 @@ func (p *preflight) spirit(i int, ms *librarium.MachineSpirit) (*Foresight, perf
 	plan.Mute = !plan.Unread && !plan.Privileged && len(read.Aspects) == 0
 	plan.Changing = plan.Unread || !slices.Contains(read.Aspects, p.opts.Aspect)
 	f := &Foresight{Verse: p.verse(0, ""), Plan: plan}
-	if !plan.Changing {
+	if !plan.Changing && p.exalted {
 		return f, nil
 	}
-	f.Speech = &sp
+	if plan.Changing {
+		f.Speech = &sp
+	}
 	step := &spiritStep{v: f.Verse, index: i, ms: ms, rite: p.rite, opts: p.opts, values: p.values, speech: sp,
 		omen: omen, read: read, unread: unread, bidden: b}
 	if p.exalted {
@@ -131,6 +134,9 @@ type spiritStep struct {
 	unread bool    // it cannot be read, so it is never proven
 	bidden *bidden // the lexmechanic that reads and sets it; nil when words of its own do
 	begun  bool
+	// swayed tells that a reversion must restore the subject though its own
+	// turn never came, for another one changed it.
+	swayed bool
 	last   Reading // what the subject was last read to show since begun: zero when unproven
 	said   string  // what perform uttered
 	unsaid string  // what revert uttered
@@ -233,7 +239,7 @@ func (s *spiritStep) prove(ctx context.Context, aspect, omen string) error {
 // or, when it was not read to show one, the omen of the former aspect, and
 // proves it. With neither it cannot be restored.
 func (s *spiritStep) revert() (bool, error) {
-	if !s.begun {
+	if !s.begun && (!s.swayed || s.read.Omen == "") {
 		return false, nil
 	}
 	s.last = Reading{}
@@ -312,4 +318,4 @@ func (s *spiritStep) restoration() (aspect, omen string, err error) {
 	return former, strings.TrimSpace(omen), nil
 }
 
-func (s *spiritStep) witnessed() (int, Reading, bool) { return s.index, s.last, s.begun }
+func (s *spiritStep) witnessed() (int, Reading, bool) { return s.index, s.last, s.begun || s.swayed }

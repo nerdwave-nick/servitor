@@ -56,13 +56,13 @@ func (p *preflight) observances() map[string]performer {
 	return ready
 }
 
-// ordain sets the subjects examined in written order, and the observances
-// ready around those that change.
-func (inv *Invocation) ordain(subjects []examined, ready map[string]performer) {
+// ordain sets the subjects examined in order, and the observances ready
+// around those that change.
+func (inv *Invocation) ordain(order []int, subjects []examined, ready map[string]performer) {
 	r, opts := inv.rite, inv.opts
 	last := map[string]int{} // of each recessional: the last changing subject naming it
-	for i, sub := range subjects {
-		if sub.step != nil {
+	for _, i := range order {
+		if subjects[i].step != nil {
 			for _, name := range r.Subjects[i].Recessional {
 				last[name] = i
 			}
@@ -79,7 +79,8 @@ func (inv *Invocation) ordain(subjects []examined, ready map[string]performer) {
 		inv.steps = append(inv.steps, step)
 		inv.foresight = append(inv.foresight, step.foresee())
 	}
-	for i, sub := range subjects {
+	for _, i := range order {
+		sub := subjects[i]
 		if sub.step != nil {
 			for _, name := range r.Subjects[i].Introit {
 				speak(name)

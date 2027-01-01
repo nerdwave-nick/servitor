@@ -17,7 +17,8 @@ import (
 // omen commanded. A fall reverts every subject set, the fallen one too, in
 // reverse order: a built-in restores what it captured before writing, a
 // machine-spirit enacts the omen it was read to show, or that of the former
-// aspect, and is proven again.
+// aspect, and is proven again. The machine-spirits of a lexmechanic are set
+// and reverted in the order its lexicon demands (see sway.go).
 
 // subjects examines every subject of the rite of aspects, foreseeing each and
 // making the changing ones ready to be performed, then every observance;
@@ -41,7 +42,7 @@ func (inv *Invocation) subjects(p *preflight) {
 	}
 	p.subject, p.exalted = "", false
 	inv.unread = p.unread
-	inv.ordain(subjects, p.observances())
+	inv.ordain(inv.arrange(subjects), subjects, p.observances())
 }
 
 // Unread names the subjects of a rite of aspects the invoker cannot read

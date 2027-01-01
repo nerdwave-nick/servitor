@@ -28,7 +28,9 @@ type Rig struct {
 
 // litany is the rig. It notes every command it hears in the scripture
 // "heard". A recall of a preset while "unsaved" stands asks for consent,
-// and "fell" makes the next enact of a mute fall once it is done.
+// and "fell" makes the next enact of a mute fall once it is done. While
+// "brings" stands, a recalled preset brings the scene C and its own mutes, off,
+// and a scene its own mute of 2B, off.
 const litany = `#!/bin/sh
 hall='HALL'
 echo "$*" >> "$hall/heard"
@@ -42,16 +44,18 @@ ask() {
   echo 'rig: nothing was changed' >&2
   exit 4
 }
+brought() { [ ! -e "$hall/brings" ] || for s; do echo "${s#*=}" > "$hall/${s%%=*}"; done; }
 case "$spirit $verb" in
 "scene scan" | "level scan" | "preset scan") cat "$hall/$spirit" ;;
-"scene enact" | "level enact") printf '%s\n' "$1" > "$hall/$spirit" ;;
+"scene enact") printf '%s\n' "$1" > "$hall/scene"; brought mute-2B=off ;;
+"level enact") printf '%s\n' "$1" > "$hall/level" ;;
 "mute scan") cat "$hall/mute-$1" ;;
 "mute enact")
   printf '%s\n' "$2" > "$hall/mute-$1"
   [ -e "$hall/fell" ] && { rm "$hall/fell"; echo 'rig: the line is dead' >&2; exit 3; }
   exit 0 ;;
-"preset enact") ask; printf '%s\n' "$1" > "$hall/preset" ;;
-"preset next") ask; printf '%s\n' "$(( $(cat "$hall/preset") + 1 ))" > "$hall/preset" ;;
+"preset enact") ask; printf '%s\n' "$1" > "$hall/preset"; brought scene=C mute-1A=off mute-2B=off ;;
+"preset next") ask; printf '%s\n' "$(( $(cat "$hall/preset") + 1 ))" > "$hall/preset"; brought scene=C mute-1A=off mute-2B=off ;;
 "pulse enact") printf '%s\n' "$1" > "$hall/pulse" ;;
 *) exit 2 ;;
 esac
@@ -141,11 +145,13 @@ func program() *lexmechanic.Program {
 	enact := func(context.Context, []string, string) error { return nil }
 	speak := func(context.Context, []string) error { return nil }
 	return &lexmechanic.Program{Name: "rig", Summary: "A rig", Spirits: []*lexmechanic.Spirit{
-		{Name: "scene", Summary: "The scene", Omen: lexmechanic.Choice("A", "B", "C"), Scan: scan, Enact: enact},
+		{Name: "scene", Summary: "The scene", Omen: lexmechanic.Choice("A", "B", "C"), Scan: scan, Enact: enact,
+			Sways: []string{"mute"}},
 		{Name: "mute", Summary: "The mute of a row", Facets: []lexmechanic.Facet{{Name: "ROW", Value: lexmechanic.Choice("1A", "2B")}},
 			Omen: lexmechanic.Choice("on", "off"), Scan: scan, Enact: enact},
 		{Name: "level", Summary: "The level", Omen: lexmechanic.Number(nwcli.Between(-1, 1)), Scan: scan, Enact: enact},
 		{Name: "preset", Summary: "The preset", Omen: lexmechanic.Number(nwcli.AtLeast(0).Every(1)), Scan: scan, Enact: enact,
+			Sways:        []string{"scene"},
 			Incantations: []*lexmechanic.Incantation{{Name: "next", Summary: "The next preset", Run: speak}}},
 		{Name: "dirty", Summary: "Whether anything is unsaved", Omen: lexmechanic.Choice("yes", "no"), Scan: scan},
 		{Name: "pulse", Summary: "A pulse that cannot be read", Omen: lexmechanic.Free(), Enact: enact},

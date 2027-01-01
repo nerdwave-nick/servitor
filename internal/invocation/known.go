@@ -1,5 +1,7 @@
 package invocation
 
+import "slices"
+
 // beholder is the step of a subject that can tell, once begun, what the
 // subject was last read to show.
 type beholder interface {
@@ -20,7 +22,11 @@ type beholder interface {
 func (inv *Invocation) known() map[string]Reading {
 	last := make([]Reading, len(inv.rite.Subjects))
 	copy(last, inv.opts.Readings)
-	for _, step := range inv.steps {
+	steps := slices.Clone(inv.steps)
+	for _, s := range inv.idle {
+		steps = append(steps, s)
+	}
+	for _, step := range steps {
 		if w, ok := step.(beholder); ok {
 			if i, r, begun := w.witnessed(); begun {
 				last[i] = r

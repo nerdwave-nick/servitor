@@ -90,6 +90,9 @@ func foreseenPlan(p invocation.SubjectPlan, spirit bool) string {
 	if p.Changing {
 		told = "changing"
 	}
+	if p.Swayed != "" {
+		told = "set anew, for the subject " + p.Swayed + " sways it"
+	}
 	if !spirit {
 		return told
 	}

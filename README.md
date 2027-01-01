@@ -184,7 +184,7 @@ with its remarks set aside:
 | `inscriptions` | Named words carried by one invocation. Each may bear a `purpose`, be `mandatory`, and hold `decrees`: the word each aspect inscribes when none is given, always keyed by aspect (`{"*": "<word>"}` for one word for every aspect; an edict's decree is one plain word). |
 | `tongue` | The tongue of this rite's enact words, auspexes and observances, outranking the settings. |
 | `vox-cast` | Which tidings the desktop hears: `["success"]`, `["progress", "success"]`, or none. See [Vox-casts](#vox-casts). |
-| `subjects` | What the rite reads and sets, each by its `name`, set in the order written. Not empty. |
+| `subjects` | What the rite reads and sets, each by its `name`, set in the order written, save what sways another. Not empty. |
 | `observances` | Named words spoken around the subjects that change. |
 | `$schema` | Read by your editor, passed over by the servitor (see [The codex](#the-codex)). |
 
@@ -500,14 +500,20 @@ cogitator the tidings are shown in the cogitator itself.
 3. **The plan.** A subject is *unchanged* when it already bears the omen of
    the aspect invoked, and *changing* when it does not, or when it could not
    be read. **Nothing changing** is still a triumph: the data-slate and the
-   chronicle are written, and the success vox-cast still answers.
-4. **Performance**, the subjects in the order written. For each changing
+   chronicle are written, and the success vox-cast still answers. A subject
+   that a changing one **sways** is changing too, whatever it bears now (see
+   [Lexmechanics](#lexmechanics)).
+4. **Performance**, the subjects in the order written, save that one is set
+   only after those that sway it. For each changing
    subject: its introits not yet spoken, then the subject is set, then it is
    **proven**: read again, it must bear the omen commanded (a mute reading
    is a fall); then its recessionals, should it be their last changing
-   subject. Unchanged subjects speak nothing.
+   subject. Unchanged subjects speak nothing. Once all is set, every
+   machine-spirit is read once more: a rite triumphs only when **every**
+   subject bears its omen at the end, and one that another undid is a fall.
 5. **Restoration.** Should a setting, a proof or an observance fall,
-   everything performed is undone in reverse order, the fallen one included:
+   everything performed is undone in reverse order, the fallen one included,
+   and whatever it swayed is restored after it:
    a sanctum, transcription or tether is restored exactly as it was found (a
    vessel the rite brought into being is struck); a machine-spirit is set
    anew to the omen read before, and proven again (one that could not be
@@ -636,6 +642,12 @@ An incantation, of an observance or an edict, bids one in place of `words`:
   without harm.
 * **Patience**: a scan may labour for 5s and a deed for the patience of the
   settings, unless the subject writes its own `patience` for both.
+* **Sway.** One machine-spirit may change what another shows: recalling a
+  preset brings its own mutes. The lexicon tells which sway which, so the
+  order of your subjects does not matter: the preset is set first and the mute
+  after it, even when the mute was right before. An incantation of an
+  observance is spoken where it is written; should it undo a subject, the
+  rite falls.
 * **Consent.** Some deeds have a price, such as the loss of what was never
   saved. The lexmechanic then changes nothing and asks; the invocation falls
   with its question and is reverted. Undoing an invocation is consent in
