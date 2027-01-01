@@ -145,6 +145,9 @@ func (inv *Invocation) PerformExalted(ctx context.Context, x Exalter) (Outcome, 
 	out := performAll(ctx, inv.steps, c, inv.hold, inv.restore, finish)
 	if !inv.rite.Edict {
 		out.Changed, out.Known = inv.changed(out.Deeds), inv.known()
+		if out.Verdict == Triumph {
+			out.Unseen = inv.unseen
+		}
 	}
 	return out, nil
 }

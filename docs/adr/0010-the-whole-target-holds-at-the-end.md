@@ -56,6 +56,10 @@ carries no meaning, and the declared target holds at the end of a triumph.
 - Every invocation that changes something reads its subjects once more at the
   end, all machine-spirits together. A privileged auspex is not heard again, and
   an exalted vessel is proven by the exalted servitor's own write.
+- One that can be read no more at the end is no fall, for it was proven when it
+  was set. It is noted in a line of the tidings, unless the rite let go of it
+  itself: by a recessional it names, or an observance that bids the same
+  lexmechanic.
 - Two subjects that undo each other, or an observance that undoes a subject, now
   make the rite fall, where it triumphed before.
 - A machine-spirit that makes others readable or unreadable, such as a connection,

@@ -1,5 +1,10 @@
 package invocation
 
+import (
+	"strconv"
+	"strings"
+)
+
 // Verdict is how an invocation ended.
 type Verdict string
 
@@ -29,6 +34,25 @@ type Outcome struct {
 	// subjects were known to show at the end of the performance, by
 	// subject (see known): never nil for one; nil for every other rite.
 	Known map[string]Reading
+	// Unseen names, after a triumph of a rite of aspects, the subjects that
+	// could be read no more once all was set, though the rite itself let go of
+	// none of them: nobody can tell whether they still show their omen.
+	Unseen []string
+}
+
+// UnseenWords tells of the unseen subjects; "" when every one was seen.
+func (o *Outcome) UnseenWords() string {
+	if len(o.Unseen) == 0 {
+		return ""
+	}
+	named := make([]string, len(o.Unseen))
+	for i, name := range o.Unseen {
+		named[i] = strconv.Quote(name)
+	}
+	if len(named) == 1 {
+		return "The subject " + named[0] + " could be read no more once all was done; none can tell whether it still shows its omen."
+	}
+	return "The subjects " + strings.Join(named, ", ") + " could be read no more once all was done; none can tell whether they still show their omens."
 }
 
 // Deed is one step as it was performed.

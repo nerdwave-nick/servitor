@@ -202,6 +202,9 @@ func (m *model) invoked(msg invokedMsg) tea.Cmd {
 	if len(res.Laments) > 0 {
 		return m.notify(toastErr, text+" Yet: "+res.Laments[0].Error())
 	}
+	if words := res.Outcome.UnseenWords(); words != "" {
+		text = "The rite " + name + " is performed. " + words
+	}
 	return m.notify(toastOK, text)
 }
 

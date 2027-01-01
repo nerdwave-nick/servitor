@@ -137,7 +137,13 @@ func (n *narration) end(out *invocation.Outcome) {
 	if out == nil || out.Verdict != invocation.Triumph || n.silence {
 		return
 	}
+	unseen := func() {
+		if words := out.UnseenWords(); words != "" {
+			fmt.Fprintln(n.w, "  · "+words)
+		}
+	}
 	if n.live && n.closing != "" {
+		unseen()
 		return
 	}
 	if !n.live {
@@ -151,6 +157,7 @@ func (n *narration) end(out *invocation.Outcome) {
 		n.closing = vox.Compose(invocation.Proclamation{Tidings: invocation.Success, Edict: n.res.Rite.Edict,
 			Values: placeholder.Values{Rite: n.res.Rite.Name, Aspect: opts.Aspect, Former: opts.Former}}, n.pick).Flavour
 	}
+	unseen()
 	fmt.Fprintln(n.w, "✠ "+n.closing)
 }
 
