@@ -36,6 +36,16 @@ type Rig struct {
 const litany = `#!/bin/sh
 hall='HALL'
 echo "$*" >> "$hall/heard"
+case "$1" in
+__complete)
+  [ "$2 $3" = 'block enact' ] && [ -z "$4" ] && printf '2B/8\treverb\n1A/3\tthe drive\n'
+  [ "$2 $3" = 'block enact' ] && [ -n "$4" ] && printf 'dry\nwet\n'
+  echo ':4'; exit 0 ;;
+lex) # lex enlist --state DIR: what it is now takes the place of what it was
+  file=$4/lexmechanics/rig.json; sum=$(sha256sum "$0" | cut -d' ' -f1); size=$(wc -c < "$0")
+  sed "s/\"sha256\":\"[0-9a-f]*\"/\"sha256\":\"$sum\"/; s/\"size\":[0-9]*/\"size\":$size/" "$file" > "$file.n" && mv "$file.n" "$file"
+  exit 0 ;;
+esac
 spirit=$1 verb=$2; shift 2
 consent= foresee=
 while :; do case "$1" in
@@ -60,6 +70,8 @@ lend() {
 }
 case "$spirit $verb" in
 "scene scan" | "level scan" | "preset scan") cat "$hall/$spirit" ;;
+"block scan") cat "$hall/block-$(echo "$1" | tr / _)" ;;
+"block enact") printf '%s\n' "$2" > "$hall/block-$(echo "$1" | tr / _)" ;;
 "scene enact") printf '%s\n' "$1" > "$hall/scene"; brought mute-2B=off ;;
 "level enact") printf '%s\n' "$1" > "$hall/level" ;;
 "mute scan") cat "$hall/mute-$1" ;;
@@ -80,7 +92,8 @@ func New(t *testing.T) *Rig {
 	t.Helper()
 	r := &Rig{t: t, State: filepath.Join(t.TempDir(), "state"), Hall: t.TempDir()}
 	r.Binary = filepath.Join(r.Hall, "rig")
-	for name, omen := range map[string]string{"scene": "A", "level": "0.5", "preset": "2", "mute-1A": "off", "mute-2B": "off"} {
+	for name, omen := range map[string]string{"scene": "A", "level": "0.5", "preset": "2", "mute-1A": "off", "mute-2B": "off",
+		"block-2B_8": "wet", "block-1A_3": "dry"} {
 		r.Set(name, omen)
 	}
 	r.write(r.Binary, strings.ReplaceAll(litany, "HALL", r.Hall), 0o755)
@@ -157,16 +170,20 @@ func program() *lexmechanic.Program {
 	scan := func(context.Context, []string) (string, error) { return "", nil }
 	enact := func(context.Context, []string, string) error { return nil }
 	speak := func(context.Context, []string) error { return nil }
-	return &lexmechanic.Program{Name: "rig", Summary: "A rig", Spirits: []*lexmechanic.Spirit{
-		{Name: "scene", Summary: "The scene", Omen: lexmechanic.Choice("A", "B", "C"), Scan: scan, Enact: enact,
-			Sways: []string{"mute"}},
-		{Name: "mute", Summary: "The mute of a row", Facets: []lexmechanic.Facet{{Name: "ROW", Value: lexmechanic.Choice("1A", "2B")}},
-			Omen: lexmechanic.Choice("on", "off"), Scan: scan, Enact: enact},
-		{Name: "level", Summary: "The level", Omen: lexmechanic.Number(nwcli.Between(-1, 1)), Scan: scan, Enact: enact},
-		{Name: "preset", Summary: "The preset", Omen: lexmechanic.Number(nwcli.AtLeast(0).Every(1)), Scan: scan, Enact: enact, Foresees: true,
-			Sways:        []string{"scene"},
-			Incantations: []*lexmechanic.Incantation{{Name: "next", Summary: "The next preset", Run: speak, Foresees: true}}},
-		{Name: "dirty", Summary: "Whether anything is unsaved", Omen: lexmechanic.Choice("yes", "no"), Scan: scan},
-		{Name: "pulse", Summary: "A pulse that cannot be read", Omen: lexmechanic.Free(), Enact: enact},
-	}}
+	none := func(nwcli.Context) ([]nwcli.Candidate, nwcli.Directive) { return nil, nwcli.NoFiles }
+	return &lexmechanic.Program{Name: "rig", Summary: "A rig", Completers: map[string]nwcli.Completer{"cells": none, "wetness": none},
+		Spirits: []*lexmechanic.Spirit{
+			{Name: "scene", Summary: "The scene", Omen: lexmechanic.Choice("A", "B", "C"), Scan: scan, Enact: enact,
+				Sways: []string{"mute"}},
+			{Name: "mute", Summary: "The mute of a row", Facets: []lexmechanic.Facet{{Name: "ROW", Value: lexmechanic.Choice("1A", "2B")}},
+				Omen: lexmechanic.Choice("on", "off"), Scan: scan, Enact: enact},
+			{Name: "level", Summary: "The level", Omen: lexmechanic.Number(nwcli.Between(-1, 1)), Scan: scan, Enact: enact},
+			{Name: "preset", Summary: "The preset", Omen: lexmechanic.Number(nwcli.AtLeast(0).Every(1)), Scan: scan, Enact: enact, Foresees: true,
+				Sways:        []string{"scene"},
+				Incantations: []*lexmechanic.Incantation{{Name: "next", Summary: "The next preset", Run: speak, Foresees: true}}},
+			{Name: "block", Summary: "How wet a block is", Facets: []lexmechanic.Facet{{Name: "CELL", Value: lexmechanic.Dynamic("cells")}},
+				Omen: lexmechanic.Dynamic("wetness"), Scan: scan, Enact: enact},
+			{Name: "dirty", Summary: "Whether anything is unsaved", Omen: lexmechanic.Choice("yes", "no"), Scan: scan},
+			{Name: "pulse", Summary: "A pulse that cannot be read", Omen: lexmechanic.Free(), Enact: enact},
+		}}
 }

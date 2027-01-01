@@ -2,11 +2,13 @@ package tui
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
+	"github.com/nerdwave-nick/servitor/internal/lexmechanica"
 	"github.com/nerdwave-nick/servitor/internal/librarium"
 )
 
@@ -15,6 +17,7 @@ import (
 var kindWords = map[librarium.Kind]string{
 	librarium.KindIncantation: "speak one line of command in a tongue",
 	librarium.KindLitany:      "recite a scroll, given its offerings",
+	kindLexmechanic:           "bid a program that knows its own device",
 }
 
 func (w *wizard) updateLiturgy(m *model, msg tea.Msg) (screen, tea.Cmd) {
@@ -71,13 +74,31 @@ func (w *wizard) updateChoosing(m *model, key string) tea.Cmd {
 // begin writes a new step, or a new subject, of kind k.
 func (w *wizard) begin(m *model, k librarium.Kind) tea.Cmd {
 	w.choosing = false
+	bids := k == kindLexmechanic
+	if bids {
+		if enlisted, _ := lexmechanica.Enlistments(nil); len(enlisted) == 0 {
+			return m.notify(toastErr, "No lexmechanic is enlisted yet. L enlists one from the overview, or speak "+
+				"\"<lexmechanic> lex enlist\".")
+		}
+		k = librarium.KindIncantation
+		if w.station != stationObservances && w.d.bearsSubjects() {
+			k = kindMachineSpirit
+		}
+	}
+	step := newStepDraft(k)
+	if bids {
+		step.bidding = &librarium.Bidding{}
+	}
 	switch {
 	case w.station == stationObservances:
-		return w.editObservance(m, -1, observanceDraft{step: newStepDraft(k)})
+		return w.editObservance(m, -1, observanceDraft{step: step})
 	case w.d.bearsSubjects():
-		return w.editSubject(m, -1, newSubjectDraft(k))
+		sd := newSubjectDraft(k)
+		sd.step = step
+		sd.spirit.named = !bids // its omens are its own, seldom the names of aspects
+		return w.editSubject(m, -1, sd)
 	}
-	return w.editStep(m, -1, newStepDraft(k))
+	return w.editStep(m, -1, step)
 }
 
 // editStep writes the step sd at place i of the liturgy (-1 for a new one).
@@ -92,7 +113,14 @@ func (w *wizard) editStep(m *model, i int, sd stepDraft) tea.Cmd {
 	w.work.command.own = copyMap(sd.command.own)
 	w.work.reversion.own = copyMap(sd.reversion.own)
 	w.work.offerings.own = copyMap(sd.offerings.own)
-	return w.essencePage(m)
+	w.bid = nil
+	if sd.bidding != nil {
+		b := *sd.bidding
+		b.Spirit = slices.Clone(b.Spirit)
+		w.work.bidding = &b
+		w.openBidding()
+	}
+	return w.firstPage(m)
 }
 
 func copyMap[T any](src map[string]T) map[string]T {
@@ -116,7 +144,7 @@ func (w *wizard) liturgyView(m *model, width, height int) string {
 		}
 		lines := []string{t.text.Render(head), ""}
 		for i, k := range w.kinds() {
-			line := fmt.Sprintf("%d %s %-14s", i+1, kindGlyph(k), kindKey(k)) + t.dim.Render(words[k])
+			line := fmt.Sprintf("%d %s %-16s", i+1, kindGlyph(k), kindKey(k)) + t.dim.Render(words[k])
 			lines = append(lines, w.marked(m, i == w.kind, line, width))
 		}
 		return strings.Join(lines, "\n")

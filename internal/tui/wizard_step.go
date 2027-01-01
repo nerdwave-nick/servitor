@@ -55,13 +55,11 @@ func (w *wizard) essencePage(m *model) tea.Cmd {
 			"The name the tether binds; each aspect binds it to its own anchor.",
 			required("a tether must name what it binds"))
 	}
-	addExaltation(f, sd, w.exaltedNoun())
-	if hasFurther(k) {
-		hint := furtherHints[k]
-		if k == kindMachineSpirit && sd.bidding != nil {
-			hint = "Unveil the patience of its lexmechanic; rarely needed."
-		}
-		f.addToggle("further", "Further rites", sd.further, hint)
+	if sd.bidding == nil { // a lexmechanic is never exalted, and its page told the rest
+		addExaltation(f, sd, w.exaltedNoun())
+	}
+	if hasFurther(k) && sd.bidding == nil {
+		f.addToggle("further", "Further rites", sd.further, furtherHints[k])
 	}
 	return w.setForm(m, pageEssence, 0, f)
 }
@@ -93,9 +91,6 @@ func (w *wizard) furtherPage(m *model) tea.Cmd {
 	fx := w.work.fixed
 	f := newForm(m.t)
 	for _, k := range furtherKeys[w.work.kind] {
-		if k == "tongue" && w.work.kind == kindMachineSpirit && w.work.bidding != nil {
-			continue // a lexmechanic speaks for itself
-		}
 		switch k {
 		case "seal":
 			f.addText("seal", "Seal", fx["seal"], "0644",

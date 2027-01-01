@@ -15,6 +15,7 @@ const (
 	fieldArea
 	fieldToggle
 	fieldChoice
+	fieldSuggest
 )
 
 // field is one input of a form.
@@ -28,6 +29,12 @@ type field struct {
 	pick             int      // the chosen one
 	validate         func(string) error
 	err              string
+	note             string  // told beneath the field, focused or not
+	offers           []offer // the words a suggest field offers
+	at               int     // the chosen one among those that match
+	taken            bool    // what is written is an offer, and was not amended since
+	optional         bool    // left empty, it stays so
+	free             bool    // what is typed stands, unless an offer is walked to
 }
 
 func (f *field) value() string {
@@ -135,7 +142,7 @@ func (f *form) setWidth(w int) {
 	f.width = w
 	for _, fl := range f.fields {
 		switch fl.kind {
-		case fieldText:
+		case fieldText, fieldSuggest:
 			fl.input.SetWidth(max(10, w-4))
 		case fieldArea:
 			fl.area.SetWidth(max(10, w-2))
@@ -157,7 +164,7 @@ func (f *form) setFocus(i int) tea.Cmd {
 		fl.area.Blur()
 		if j == f.focus {
 			switch fl.kind {
-			case fieldText:
+			case fieldText, fieldSuggest:
 				cmd = fl.input.Focus()
 			case fieldArea:
 				cmd = fl.area.Focus()
@@ -220,18 +227,32 @@ func (f *form) update(msg tea.Msg) (formResult, tea.Cmd) {
 		case "ctrl+s":
 			return f.submit()
 		case "tab":
+			if cur.kind == fieldSuggest {
+				cur.take()
+			}
 			return formContinue, f.setFocus(f.focus + 1)
 		case "shift+tab":
 			return formContinue, f.setFocus(f.focus - 1)
 		case "down":
+			if cur.kind == fieldSuggest {
+				cur.walk(1)
+				return formContinue, nil
+			}
 			if cur.kind != fieldArea {
 				return formContinue, f.setFocus(f.focus + 1)
 			}
 		case "up":
+			if cur.kind == fieldSuggest {
+				cur.walk(-1)
+				return formContinue, nil
+			}
 			if cur.kind != fieldArea {
 				return formContinue, f.setFocus(f.focus - 1)
 			}
 		case "enter":
+			if cur.kind == fieldSuggest {
+				cur.take()
+			}
 			if cur.kind != fieldArea {
 				if f.focus == len(f.fields)-1 {
 					return f.submit()
@@ -250,13 +271,14 @@ func (f *form) update(msg tea.Msg) (formResult, tea.Cmd) {
 	before := cur.value()
 	var cmd tea.Cmd
 	switch cur.kind {
-	case fieldText:
+	case fieldText, fieldSuggest:
 		cur.input, cmd = cur.input.Update(msg)
 	case fieldArea:
 		cur.area, cmd = cur.area.Update(msg)
 	}
 	if cur.value() != before {
 		cur.err = "" // the lament fades once the field is amended
+		cur.typed()
 	}
 	return formContinue, cmd
 }

@@ -137,7 +137,12 @@ func readAnchor(f *form, at string) librarium.Anchor {
 func (w *wizard) gridPage(m *model, p pageKind) tea.Cmd {
 	f := newForm(m.t)
 	w.gridOf(p).page(f)
-	return w.setForm(m, p, 0, f)
+	cmd := w.setForm(m, p, 0, f)
+	if w.bid != nil {
+		w.told()
+		w.consult(m)
+	}
+	return cmd
 }
 
 // turnGrid shows the page as turned by the field key, keeping all the page

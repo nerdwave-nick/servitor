@@ -680,8 +680,12 @@ An incantation, of an observance or an edict, bids one in place of `words`:
   was mute is read once more when its turn comes, for one set before it may
   have awakened the device.
 * **Never exalted.** A lexmechanic is awakened with its invoker's own authority.
-* The cogitator shows and keeps what is bidden when it amends a rite; a new
-  bidding is written by hand.
+* **In the cogitator**, `a` upon the subjects, observances or verses of a rite
+  offers *lexmechanic* beside the other designations. Everything is then chosen
+  from what the lexmechanic knows, narrowed as you type: its machine-spirits, the
+  rows or cells it finds on its device, the omens they may show, with the one
+  shown now marked. `L` in the overview lists the lexmechanics, what they know
+  and show, and enlists them (`a`), or anew after a renewal (`e`).
 
 ### Invoked by machines that do not wait
 
@@ -1358,6 +1362,7 @@ data-slates recorded, and draws again as each rite's auspexes answer.
 | `o` | open the scripture in `$EDITOR` |
 | `i` | summon the Inquisition |
 | `O` | the words of the last invocation |
+| `L` | the [lexmechanics](#lexmechanics): what they know and show now; `a` enlists one, `e` enlists one anew |
 | `h` | read the chronicle, filtered to the chosen rite |
 | `/` | filter |
 | `r` | re-read the Librarium |

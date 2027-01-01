@@ -14,7 +14,10 @@ import (
 // a machine-spirit, and the observances it names, while the rite bears any.
 func (w *wizard) pages() []pageKind {
 	pages := []pageKind{pageEssence}
-	if w.work.further && hasFurther(w.work.kind) {
+	if w.work.bidding != nil {
+		pages = []pageKind{pageBidding, pageEssence}
+	}
+	if w.work.further && hasFurther(w.work.kind) && (w.work.bidding == nil || w.speaks()) {
 		pages = append(pages, pageFurther)
 	}
 	if w.station == stationObservances {
@@ -35,7 +38,8 @@ func (w *wizard) pages() []pageKind {
 
 // pageNames name the pages of a subject or observance in its heading.
 var pageNames = map[pageKind]string{pageEssence: "essence", pageFurther: "further rites", pageOmens: "omens",
-	pageAuspex: "auspex", pageEnact: "enact", pageRites: "observances", pageAspect: "words", pageGuards: "guards"}
+	pageAuspex: "auspex", pageEnact: "enact", pageRites: "observances", pageAspect: "words", pageGuards: "guards",
+	pageBidding: "bidding"}
 
 // course turns by pages along the pages of the subject or observance
 // being written: back to its list from the first, and placing it among
@@ -58,6 +62,8 @@ func (w *wizard) course(m *model, by int) tea.Cmd {
 // openPage shows the page p of the subject or observance being written.
 func (w *wizard) openPage(m *model, p pageKind) tea.Cmd {
 	switch p {
+	case pageBidding:
+		return w.biddingPage(m)
 	case pageEssence:
 		return w.essencePage(m)
 	case pageFurther:
@@ -75,6 +81,8 @@ func (w *wizard) openPage(m *model, p pageKind) tea.Cmd {
 // keepPage keeps what the page of the subject or observance holds.
 func (w *wizard) keepPage() {
 	switch w.page {
+	case pageBidding:
+		w.keepBidding()
 	case pageEssence:
 		w.keepEssence()
 	case pageFurther:
@@ -107,17 +115,28 @@ func (w *wizard) courseHeading(m *model) string {
 		page = w.spokenOnce()
 	}
 	k := w.work.kind
+	if w.work.bidding != nil {
+		k = kindLexmechanic
+	}
 	head = t.bold.Render(head) + t.dim.Render("  ·  ") + t.accent.Render(kindGlyph(k)+" "+kindKey(k)) +
 		t.dim.Render("  ·  ") + t.dim.Render(page) +
 		t.dim.Render(fmt.Sprintf("  ·  %d/%d", slices.Index(pages, w.page)+1, len(pages)))
 	words := courseWords[w.page]
+	if w.page == pageOmens && w.work.bidding != nil {
+		words = "What " + w.work.bidding.String() + " shall show in each aspect. ↑ and ↓ choose among what it knows."
+	}
 	if w.page == pageEssence {
 		words = "Its omens, the mark each aspect leaves upon it, are written on the page of omens."
 		if w.station == stationObservances {
 			words = "Its " + w.spokenOnce() + " is spoken on a page that follows."
 		}
 		if b := w.work.bidding; b != nil {
-			words = "It bids a lexmechanic, as its scripture writes: " + b.String()
+			words = "It bids " + b.String()
+		}
+	}
+	if w.page == pageBidding || w.page == pageOmens && w.work.bidding != nil {
+		if shown := w.showing(); shown != "" {
+			words = strings.TrimSpace(words + "\n" + shown)
 		}
 	}
 	if words != "" {
@@ -128,7 +147,8 @@ func (w *wizard) courseHeading(m *model) string {
 
 // courseWords tell what each page of a subject or observance writes.
 var courseWords = map[pageKind]string{
-	pageOmens: `Each aspect bears an omen of its own, or the omen of every other aspect, written under "*".`,
+	pageBidding: "A lexmechanic knows by itself how this is read and set. Type to narrow what it offers, ↑ and ↓ choose.",
+	pageOmens:   `Each aspect bears an omen of its own, or the omen of every other aspect, written under "*".`,
 	pageAuspex: "The auspex reads the omen the subject shows: by its scan, or by a trial for each omen. " +
 		"A subject never read is set at every invocation.",
 	pageEnact: `Each omen is set by words of its own, or by the words of every other omen, written under "*".`,

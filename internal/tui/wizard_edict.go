@@ -61,5 +61,5 @@ func (w *wizard) kinds() []librarium.Kind {
 	case w.d.bearsSubjects():
 		return subjectDesignations
 	}
-	return []librarium.Kind{librarium.KindIncantation, librarium.KindLitany}
+	return []librarium.Kind{librarium.KindIncantation, librarium.KindLitany, kindLexmechanic}
 }

@@ -16,6 +16,11 @@ func (f *form) view() string {
 		switch fl.kind {
 		case fieldText:
 			b.WriteString("  " + fl.input.View())
+		case fieldSuggest:
+			b.WriteString("  " + fl.input.View())
+			if offers := f.offersView(fl); focused && offers != "" {
+				b.WriteString("\n" + offers)
+			}
 		case fieldArea:
 			for _, l := range strings.Split(fl.area.View(), "\n") {
 				b.WriteString("  " + l + "\n")
@@ -34,6 +39,9 @@ func (f *form) view() string {
 			b.WriteString("\n  " + t.danger.Render("✖ "+fl.err))
 		case fl.hint != "" && focused:
 			b.WriteString("\n  " + t.dim.Render(fl.hint))
+		}
+		if fl.note != "" {
+			b.WriteString("\n  " + t.warn.Render(fl.note))
 		}
 		blocks = append(blocks, strings.TrimRight(b.String(), "\n"))
 	}

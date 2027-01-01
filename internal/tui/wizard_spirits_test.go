@@ -356,7 +356,7 @@ func TestWizard_AmendEveryFormOfMarkII(t *testing.T) {
 		{"forms", everyFormII, 5, 4, []string{`Trial of omen "a"`, `Omen "b" is tried by the trial of every other omen`,
 			`Omen "light-1" is enacted by the words of every other omen`, "[✔] yes", "Offerings, one per line",
 			`Spoken out of aspect "light"`, "◆ introit", "Exalted observance"}},
-		{"bidden", biddenII, 2, 2, []string{"rig mute 2B", `Omen`, "as its scripture writes: rig preset next", "Reversion"}},
+		{"bidden", biddenII, 2, 2, []string{"rig mute 2B", `Omen`, "It bids rig preset next", "Reversion"}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

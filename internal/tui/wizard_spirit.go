@@ -15,6 +15,9 @@ func (w *wizard) spiritGrid(p pageKind) grid {
 		}
 	}
 	read := func(f *form, at string) string { return strings.TrimSpace(f.get("omen:" + at)) }
+	if s, ok := w.bidSpirit(); ok && p == pageOmens {
+		return w.biddenOmens(s)
+	}
 	switch p {
 	case pageAuspex:
 		return auspexGrid{sp: sp, exalted: w.work.fixed["exalted"] == "true", trials: omenGrid[string]{v: &sp.trials,

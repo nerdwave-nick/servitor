@@ -86,24 +86,34 @@ func (w *wizard) formHeading(m *model) string {
 		verse = fmt.Sprintf("Verse %d", w.widx+1)
 	}
 	k := w.work.kind
+	if w.work.bidding != nil {
+		k = kindLexmechanic
+	}
 	pages := 2 // the essence, and the words spoken once
 	if w.spokenOnce() == "" {
 		pages--
 	}
-	if w.work.further && hasFurther(k) {
+	if w.work.further && hasFurther(w.work.kind) {
 		pages++
 	}
 	page, at := "essence", 1
+	if w.page == pageBidding {
+		page = pageNames[pageBidding]
+	}
 	switch w.page {
 	case pageFurther:
 		page, at = "further rites", 2
 	case pageAspect:
 		page, at = w.spokenOnce(), pages
 	}
-	head := t.bold.Render(verse) + t.dim.Render("  ·  ") + t.accent.Render(kindGlyph(k)+" "+k.Key()) +
+	head := t.bold.Render(verse) + t.dim.Render("  ·  ") + t.accent.Render(kindGlyph(k)+" "+kindKey(k)) +
 		t.dim.Render("  ·  ") + t.dim.Render(page) + t.dim.Render(fmt.Sprintf("  ·  %d/%d", at, pages))
-	if b := w.work.bidding; b != nil && w.page == pageEssence {
-		head += "\n" + t.dim.Render("It bids a lexmechanic, as its scripture writes: "+b.String())
+	if w.page == pageBidding {
+		words := courseWords[pageBidding]
+		if shown := w.showing(); shown != "" {
+			words += "\n" + shown
+		}
+		head += "\n" + t.dim.Render(words)
 	} else if w.page == pageEssence {
 		head += "\n" + t.dim.Render("Its "+w.spokenOnce()+" is spoken on the page that follows.")
 	}
@@ -114,6 +124,12 @@ func (w *wizard) hints(m *model) [][2]string {
 	switch {
 	case w.station == stationSeal:
 		return [][2]string{{"enter", "seal into the Librarium"}, {"j/k g/G", "scroll"}, {"esc", "back"}}
+	case w.form != nil && w.page == pageOmens && w.work.bidding != nil:
+		return [][2]string{{"type", "narrow"}, {"↑/↓", "choose"}, {"enter", "take it, onward"}, {"tab", "next field"},
+			{"ctrl+s", "seal page"}, {"esc", "back"}}
+	case w.form != nil && w.page == pageBidding:
+		return [][2]string{{"type", "narrow"}, {"↑/↓", "choose"}, {"enter", "take it, onward"}, {"tab", "next field"},
+			{"ctrl+e", "enlist anew"}, {"ctrl+s", "seal page"}, {"esc", "back"}}
 	case w.form != nil:
 		return [][2]string{{"tab", "next field"}, {"enter", "onward"}, {"ctrl+s", "seal page"}, {"esc", "back"}}
 	case w.choosing:
