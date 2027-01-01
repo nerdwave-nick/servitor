@@ -49,12 +49,12 @@ check "the clone stands at $rev" test "$(runuser -u tester -- git -C /home/teste
 # The README's makepkg -si, its two halves apart: tester's sudo asks a
 # password, and every proof of this trial is counted.
 runuser -u tester -- bash -c 'cd ~/servitor/packaging/arch && makepkg --noconfirm' > "$S/makepkg.log" 2>&1
-check "makepkg forges the package (its check() included)" grep -q 'Finished making: servitor' "$S/makepkg.log"
-pkg=$(ls /home/tester/servitor/packaging/arch/servitor-[0-9]*.pkg.tar.zst)
+check "makepkg forges the package (its check() included)" grep -q 'Finished making: servitor-mechanicus' "$S/makepkg.log"
+pkg=$(ls /home/tester/servitor/packaging/arch/servitor-mechanicus-[0-9]*.pkg.tar.zst)
 pacman -U --noconfirm "$pkg" >> "$S/pacman.log" 2>&1
 check "pacman installs /usr/bin/servitor, the root's and 0755" \
 	test "$(stat -c '%U:%G %a' /usr/bin/servitor)" = "root:root 755"
-say "# $(pacman -Q servitor sudo polkit systemd | tr '\n' ' ')kernel $(uname -r)"
+say "# $(pacman -Q servitor-mechanicus sudo polkit systemd | tr '\n' ' ')kernel $(uname -r)"
 
 touch /run/servitor-trial-ready
 systemctl restart getty@tty1.service
