@@ -33,6 +33,8 @@ type Orders struct {
 	Chronicle string        // absolute path of the chronicle
 	Vox       string        // one of Voxes
 	Patience  time.Duration // the patience of incantations and litanies naming none
+	// Interrogator is one of Interrogators.
+	Interrogator string
 }
 
 // Resolve resolves each order by precedence rune > environment > settings >
@@ -46,7 +48,10 @@ func (s *Settings) Resolve(r Runes, env Environment) Orders {
 	if s == nil {
 		s = &Settings{}
 	}
-	o := Orders{Tongue: s.Tongue, Vox: s.Vox, Patience: s.Patience}
+	o := Orders{Tongue: s.Tongue, Vox: s.Vox, Patience: s.Patience, Interrogator: s.Interrogator}
+	if o.Interrogator == "" {
+		o.Interrogator = InterrogatorAuto
+	}
 	if o.Tongue == "" {
 		o.Tongue = DefaultTongue
 	}

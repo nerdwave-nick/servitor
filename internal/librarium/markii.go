@@ -54,8 +54,8 @@ var designationKeys = map[string][]string{
 	DesignationSanctum:       {"vessel", "ward", "glyph", "closing-glyph", "consecrate"},
 	DesignationTranscription: {"vessel", "seal", "zeal", "force"},
 	DesignationTether:        {"tether", "zeal", "force"},
-	DesignationMachineSpirit: {"auspex", "enact", "lexmechanic", "spirit", "tongue", "patience", "relics"},
-	DesignationIncantation:   {"words", "lexmechanic", "spirit", "tongue", "patience", "reversion", "exalted", "relics"},
+	DesignationMachineSpirit: {"auspex", "enact", "lexmechanic", "spirit", "consent", "tongue", "patience", "relics"},
+	DesignationIncantation:   {"words", "lexmechanic", "spirit", "consent", "tongue", "patience", "reversion", "exalted", "relics"},
 	DesignationLitany:        {"scroll", "offerings", "tongue", "patience", "reversion", "exalted", "relics"},
 }
 
@@ -114,6 +114,9 @@ func (s Subject) Exalted() bool {
 type Bidding struct {
 	Lexmechanic string
 	Spirit      []string // may hold placeholders
+	// Consent tells that the master consents beforehand to whatever the
+	// lexmechanic would ask of this bidding.
+	Consent bool
 }
 
 // String is the bidding as its words would be spoken.

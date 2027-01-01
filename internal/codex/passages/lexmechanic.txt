@@ -34,11 +34,10 @@ its turn comes, even one that bore its omen before, and sets it only if it
 must.
 
 Some deeds have a price, such as the loss of what was never saved. Then a
-lexmechanic asks for its master's consent and changes nothing, and the
-invocation falls, telling the question, and is reverted. Undoing an invocation
-is consent in itself: nobody is asked amid a reversion.
+lexmechanic asks for its master's consent, and the servitor puts the question
+to you before anything is touched (see consent).
 
-Kindred passages: spirit, machine-spirit, incantation, omens, patience,
+Kindred passages: spirit, consent, machine-spirit, incantation, omens, patience,
 inquisition
 
 Exempla:

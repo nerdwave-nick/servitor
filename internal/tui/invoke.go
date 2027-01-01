@@ -1,7 +1,6 @@
 package tui
 
 import (
-	"context"
 	"errors"
 	"strconv"
 	"strings"
@@ -122,11 +121,8 @@ func runesOf(f *form) map[string]string {
 // foresee shows what invoking the chosen aspect would do; nothing is
 // performed, not even the auspex.
 func (s *invokeScreen) foresee(m *model) screen {
-	res, err := m.s.Invoke(context.Background(),
-		rituals.Petition{Rite: s.rite.Name, Aspect: s.aspect(), Runes: s.runes(), Foresee: true})
-	ts := newTextScreen("Foresight of aspect "+s.aspect(), m.foresight(res, err))
-	ts.back = s
-	return ts
+	return m.foresee("Foresight of aspect "+s.aspect(),
+		rituals.Petition{Rite: s.rite.Name, Aspect: s.aspect(), Runes: s.runes()}, s)
 }
 
 func (s *invokeScreen) view(m *model) string {
@@ -196,6 +192,12 @@ func (m *model) foresight(res rituals.Result, err error) string {
 			}
 			b = append(b, st.Render(line))
 		}
+	}
+	for _, q := range res.Questions {
+		b = append(b, t.warn.Render("consent will be asked for "+strings.Join(q.Askers, ", ")+": "+q.Words))
+	}
+	for _, why := range res.Unforeseen {
+		b = append(b, t.warn.Render("could not be foreseen: "+why))
 	}
 	return strings.Join(append(b, t.dim.Render("Nothing was performed.")), "\n")
 }

@@ -33,7 +33,6 @@ from the lexicon the lexmechanic enlisted with.
 
 ## Consequences
 
-- Until the servitor can ask its master, a deed that needs consent falls and is
-  reverted, telling the question.
+- A deed that needs consent is asked for before anything is touched (ADR 0011).
 - `SERVITOR_STATE` names the servitor's state directory, as lexmechanics
   already understand it.

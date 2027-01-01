@@ -112,6 +112,8 @@ type model struct {
 	// exec lends the terminal to a command, as tea.Exec does.
 	exec func(tea.ExecCommand, tea.ExecCallback) tea.Cmd
 	now  func() time.Time // tells the age of stale omens
+	// glance is how long a question must be shown before a key consents.
+	glance time.Duration
 	// kept are the sanctions kept, by rite, as last read.
 	kept     map[string]*rituals.Sanctioned
 	vigil    vigil          // the vigil of the current reading
@@ -123,7 +125,7 @@ func newModel(dir string, runes librarium.Runes) *model {
 	f.Prompt = "/ "
 	m := &model{dir: dir, runes: runes, t: newTheme(), filter: f, send: func(tea.Msg) {},
 		thought: int(time.Now().UnixNano() % int64(len(lexicon.Thoughts))), width: 100, height: 30,
-		gone: make(chan struct{}), exec: tea.Exec, now: time.Now,
+		gone: make(chan struct{}), exec: tea.Exec, now: time.Now, glance: glance,
 		vigil: vigil{halt: func() {}}}
 	m.reload("")
 	return m
@@ -211,6 +213,18 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, cmd
 	case provenMsg:
 		return m, m.proven(msg)
+	case foreseenMsg:
+		if m.screen == screen(msg.by) {
+			m.screen = msg.by.told(m, msg)
+		}
+		return m, nil
+	case consentMsg:
+		if rs, ok := m.screen.(*runningScreen); ok {
+			m.screen = &consentScreen{consentMsg: msg, running: rs}
+			return m, nil
+		}
+		msg.answer <- false
+		return m, nil
 	case lendMsg:
 		return m, m.lend(msg.l)
 	case reclaimedMsg:
@@ -236,8 +250,11 @@ func (m *model) View() tea.View {
 	return v
 }
 
+// legible reports whether the viewscreen is large enough to draw upon.
+func (m *model) legible() bool { return m.width >= 50 && m.height >= 12 }
+
 func (m *model) render() string {
-	if m.width < 50 || m.height < 12 {
+	if !m.legible() {
 		return lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center,
 			m.t.warn.Render("The cogitator demands a larger viewscreen (50×12)."))
 	}

@@ -1,0 +1,33 @@
+The master's leave for a deed that has a price, asked before it is done
+
+Some deeds of a lexmechanic cost something that is not given back: a preset
+recalled casts away what was never saved. The lexmechanic then asks for its
+master's consent and changes nothing until it has it.
+
+The servitor asks beforehand. Once the pre-flight has passed, and before
+anything is touched, it bids every lexmechanic foresee what it is about to do,
+gathers what they ask, and puts it to you together: one question is asked once,
+whoever asks it. Consent, and the rite goes on; refuse, and nothing was
+touched (the death-mark 2). Only what asked is bidden with consent. Should a
+new question rise amid the liturgy, because something was altered meanwhile, it
+is asked there, and a refusal reverts the invocation. Undoing an invocation is
+consent in itself: nobody is asked amid a reversion.
+
+Where you are asked is the interrogator's to say. Two ways spare you the
+question:
+
+  "consent": true   beside "lexmechanic" and "spirit" in a rite, for the one
+                    subject, observance or verse whose price you never mind
+  --consent         a rune of the ritual invoke, for everything in that one
+                    invocation; for hotkeys and lesser machines
+
+With --foresee nothing is asked, but the questions that would be are told.
+
+Kindred passages: interrogator, lexmechanic, spirit, invoke, foresee
+
+Exempla:
+  {"name": "preset", "designation": "machine-spirit",
+   "lexmechanic": "quad-cortex", "spirit": ["preset"], "consent": true,
+   "omens": {"focus": "5", "open": "4"}}
+
+  servitor invoke focus focus --consent

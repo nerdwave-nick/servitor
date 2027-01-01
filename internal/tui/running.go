@@ -71,7 +71,7 @@ type runningScreen struct {
 // the cogitator does not end before it has ended.
 func (m *model) isRunning() bool {
 	switch s := m.screen.(type) {
-	case *runningScreen:
+	case *runningScreen, *consentScreen:
 		return true
 	case *sanctionScreen:
 		return s.proving
@@ -98,15 +98,15 @@ func (m *model) invoke(r *librarium.Rite, aspect string, runes map[string]string
 		halt: halt, steps: len(r.Liturgy)}
 	m.screen = rs
 	s, send, c := m.s, m.send, m.intercede()
+	hangup, hungUp := heedHangup()
 	p := rituals.Petition{Rite: r.Name, Aspect: aspect, Runes: runes, Herald: herald{send},
-		Exaltation: c.exaltation(), Commence: commence(r, send)}
+		Exaltation: c.exaltation(), Commence: commence(r, send), Interrogate: m.interrogate(hungUp)}
 	m.running.Add(1)
 	go func() {
 		defer m.running.Done()
 		defer halt()
 		halted, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 		defer stop()
-		hangup := heedHangup()
 		res, err := s.Invoke(halted, p)
 		res.Laments = appendLament(res.Laments, c.forgotten())
 		send(invokedMsg{res: res, err: err, hungUp: hangup(), words: c.words.String()})
@@ -115,18 +115,34 @@ func (m *model) invoke(r *librarium.Rite, aspect string, runes map[string]string
 }
 
 // heedHangup listens for a hangup until the returned heard is asked
-// whether one came. A hangup ignored since the servitor awoke stays
-// ignored, and is never heard.
-func heedHangup() (heard func() bool) {
+// whether one came; came is closed as soon as one does. A hangup ignored
+// since the servitor awoke stays ignored, and is never heard.
+func heedHangup() (heard func() bool, came <-chan struct{}) {
+	hung := make(chan struct{})
 	if signal.Ignored(syscall.SIGHUP) {
-		return func() bool { return false }
+		return func() bool { return false }, hung
 	}
-	c := make(chan os.Signal, 1)
+	c, done, ended := make(chan os.Signal, 1), make(chan struct{}), make(chan struct{})
 	signal.Notify(c, syscall.SIGHUP)
+	go func() {
+		defer close(ended)
+		select {
+		case <-c:
+			close(hung)
+		case <-done:
+		}
+	}()
 	return func() bool {
 		signal.Stop(c)
-		return len(c) > 0
-	}
+		close(done)
+		<-ended
+		select {
+		case <-hung:
+			return true
+		default:
+			return len(c) > 0
+		}
+	}, hung
 }
 
 // invoked ends the running panel: triumph is told in a toast, a fall or a
@@ -143,6 +159,7 @@ func (m *model) invoked(msg invokedMsg) tea.Cmd {
 	}
 	m.reload(name)
 	var hs invocation.Heresies
+	var unconsented *invocation.Unconsented
 	switch {
 	case errors.As(err, &hs):
 		forbids := "The pre-flight forbids invoking " + name + " into " + res.Options.Aspect
@@ -152,6 +169,11 @@ func (m *model) invoked(msg invokedMsg) tea.Cmd {
 		m.screen = newTextScreen("The pre-flight forbids the invocation",
 			m.t.text.Render(forbids+"; nothing was touched.")+"\n\n"+m.foresight(res, err))
 		return nil
+	case errors.As(err, &unconsented):
+		if unconsented.Unasked == nil {
+			return m.notify(toastErr, "You withheld your consent; nothing was touched.")
+		}
+		return m.notify(toastErr, err.Error())
 	case err != nil && res.Rite != nil && res.Rite.Exalted():
 		b := append([]string{m.t.danger.Render("✠ " + err.Error()), "", m.t.text.Render("Nothing was touched: " +
 			"not one verse of the " + riteNoun(edict) + " " + name + " was performed.")}, m.spoken(msg.words)...)

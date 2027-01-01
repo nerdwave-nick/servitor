@@ -185,6 +185,7 @@ func (w *writer) bidding(b Bidding) {
 	w.field("lexmechanic", b.Lexmechanic)
 	w.str("spirit")
 	w.strings(b.Spirit)
+	w.flag("consent", b.Consent)
 }
 
 // references writes the observances a subject names under key, when

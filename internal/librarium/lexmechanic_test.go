@@ -8,7 +8,7 @@ import (
 const bidding = `{"pattern": "Mark II", "aspects": ["on", "off"],
   "observances": [{"name": "o", "designation": "incantation", "lexmechanic": "rig", "spirit": ["preset", "{{inscription.x}}"], "reversion": "true"}],
   "inscriptions": {"x": {}},
-  "subjects": [{"name": "m", "designation": "machine-spirit", "lexmechanic": "rig", "spirit": ["mute", "2B"], "patience": "9s",
+  "subjects": [{"name": "m", "designation": "machine-spirit", "lexmechanic": "rig", "spirit": ["mute", "2B"], "consent": true, "patience": "9s",
     "omens": {"on": "on", "off": "off"}, "introit": ["o"]}]}`
 
 func TestParse_ALexmechanicIsBiddenAndWrittenAgain(t *testing.T) {
@@ -17,7 +17,7 @@ func TestParse_ALexmechanicIsBiddenAndWrittenAgain(t *testing.T) {
 		t.Fatalf("findings:\n%v", fs)
 	}
 	ms := r.Subjects[0].Matter.(*MachineSpirit)
-	if ms.Bidding == nil || ms.Bidding.String() != "rig mute 2B" || ms.Auspex != nil || !ms.Enact.IsZero() {
+	if ms.Bidding == nil || !ms.Bidding.Consent || ms.Bidding.String() != "rig mute 2B" || ms.Auspex != nil || !ms.Enact.IsZero() {
 		t.Errorf("machine-spirit %+v", ms)
 	}
 	if in := r.Observances[0].Speech.(*Incantation); in.Bidding == nil || in.Bidding.String() != "rig preset {{inscription.x}}" || !in.Command.IsZero() {
@@ -43,6 +43,8 @@ func TestParse_WhatMayNotStandBesideALexmechanic(t *testing.T) {
 		subject(rig + `"tongue": "sh"`):                                     `needs no "tongue"`,
 		subject(rig + `"exalted": true`):                                    "a lexmechanic is awakened with its invoker's own authority alone",
 		subject(`"lexmechanic": "rig", "spirit": ["mute", "{{ former }}"]`): "it is read where no former aspect is known",
+		subject(`"consent": true, "enact": {"*": "a"}`):                     `yet names no "lexmechanic", which alone ever asks for it`,
+		subject(rig + `"consent": "yes"`):                                   "must be written as true or false",
 		subject(`"lexmechanic": "rig"`):                                     `yet no "spirit" of it`,
 		subject(`"spirit": ["scene"]`):                                      `yet no "lexmechanic" that knows it`,
 		subject(`"lexmechanic": "rig", "spirit": []`):                       "is empty; its first word must name a machine-spirit",

@@ -42,12 +42,12 @@ func TestLexmechanic_AnUndeclaredOmenIsRestored(t *testing.T) {
 // or whose binary was refused, did nothing.
 func TestLexmechanic_TheReversionOfWhatNeverHappenedIsNotSpoken(t *testing.T) {
 	for name, hinder := range map[string]func(*testing.T, func(), func()){
-		"consent": func(_ *testing.T, unsaved, _ func()) { unsaved() },
+		"consent": func(_ *testing.T, unsaved, _ func()) { unsaved() }, // amid the liturgy: it was foreseen without it
 		"altered": func(_ *testing.T, _, alter func()) { alter() },
 	} {
 		fx, rig := enlisted(t)
 		script := fx.vessel("alter", "")
-		hinder(t, func() { rig.Set("unsaved", "") }, func() {
+		hinder(t, func() { os.WriteFile(script, []byte("touch "+rig.Hall+"/unsaved"), 0o600) }, func() {
 			os.WriteFile(script, []byte("cp "+rig.Binary+" "+rig.Binary+".n; echo '# x' >> "+rig.Binary+".n; mv "+rig.Binary+".n "+rig.Binary), 0o600)
 		})
 		fx.rite("advance", `{"pattern": "Mark II", "edict": true, "liturgy": [

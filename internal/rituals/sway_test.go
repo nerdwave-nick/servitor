@@ -31,7 +31,7 @@ func stands(t *testing.T, rig *lexmechanicatest.Rig, preset, scene, mute string)
 
 func enacts(rig *lexmechanicatest.Rig) (out []string) {
 	for _, h := range rig.Heard() {
-		if strings.Contains(h, "enact") {
+		if strings.Contains(h, "enact") && !strings.Contains(h, "--foresee") {
 			out = append(out, strings.ReplaceAll(h, "--consent ", ""))
 		}
 	}
@@ -122,10 +122,10 @@ func TestSway_APresetThatOnlyAskedSwaysNothing(t *testing.T) {
 	rig.Set("unsaved", "")
 	fx.rite("show", show("true"))
 	res, err := invoke(t, fx, "show", "live", false)
-	if err != nil || res.Outcome.Verdict != invocation.Reverted || !strings.Contains(res.Outcome.Fell.Heresy.Error(), "asks for its master's consent") {
+	if err == nil || res.Outcome != nil {
 		t.Fatalf("%+v, %v", res.Outcome, err)
 	}
-	if got := enacts(rig); !slices.Equal(got, []string{"preset enact 5"}) {
+	if got := enacts(rig); got != nil {
 		t.Errorf("bidden %q", got)
 	}
 }

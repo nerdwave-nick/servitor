@@ -139,25 +139,6 @@ func TestLexmechanic_ASubjectAwakenedByAnotherIsSetAndRestored(t *testing.T) {
 	}
 }
 
-func TestLexmechanic_WhatNeedsConsentFallsWithItsQuestion(t *testing.T) {
-	fx, rig := enlisted(t)
-	fx.rite("recall", `{"pattern": "Mark II", "aspects": ["five", "two"], "subjects": [
-	  {"name": "preset", "designation": "machine-spirit", "lexmechanic": "rig", "spirit": ["preset"],
-	   "omens": {"five": "5", "two": "2"}}]}`)
-	rig.Set("unsaved", "")
-	res, err := invoke(t, fx, "recall", "five", false)
-	if err != nil || res.Outcome.Verdict != invocation.Reverted {
-		t.Fatalf("%+v, %v", res.Outcome, err)
-	}
-	if got := res.Outcome.Fell.Heresy.Error(); !strings.Contains(got, `"rig" asks for its master's consent, and changed nothing: Recalling discards what was never saved.`) ||
-		strings.Contains(got, "nothing was changed") {
-		t.Errorf("fell: %s", got)
-	}
-	if rig.Get("preset") != "2" {
-		t.Errorf("preset %q", rig.Get("preset"))
-	}
-}
-
 func TestLexmechanic_NumbersAreAlikeHoweverWritten(t *testing.T) {
 	fx, rig := enlisted(t)
 	fx.rite("volume", `{"pattern": "Mark II", "aspects": ["half", "low"], "subjects": [
@@ -192,7 +173,7 @@ func TestLexmechanic_IncantationsOfObservancesAndEdicts(t *testing.T) {
 	rig.Set("scene", "A")
 	rig.Set("unsaved", "")
 	res, err := invoke(t, fx, "observed", "b", false)
-	if err != nil || res.Outcome.Verdict != invocation.Reverted || !strings.Contains(res.Outcome.Fell.Heresy.Error(), "asks for its master's consent") {
+	if err == nil || res.Outcome != nil || !strings.Contains(err.Error(), "nothing was touched: it needs its master's consent") {
 		t.Fatalf("%+v, %v", res.Outcome, err)
 	}
 	if rig.Get("scene") != "A" || rig.Get("preset") != "3" {

@@ -32,21 +32,21 @@ func summoned(t *testing.T, rig *lexmechanicatest.Rig) *lexmechanica.Enlisted {
 func TestTheWordsThatBidALexmechanic(t *testing.T) {
 	rig := lexmechanicatest.New(t)
 	e := summoned(t, rig)
-	enact := func(spirit []string, omen string, consented bool) func() ([]string, error) {
-		return func() ([]string, error) { return e.Enact(spirit, omen, consented) }
+	enact := func(spirit []string, omen string, in lexmechanica.Manner) func() ([]string, error) {
+		return func() ([]string, error) { return e.Enact(spirit, omen, in) }
 	}
 	speak := func(words ...string) func() ([]string, error) {
-		return func() ([]string, error) { return e.Incantation(words, false) }
+		return func() ([]string, error) { return e.Incantation(words, lexmechanica.Plainly) }
 	}
 	for name, tc := range map[string]struct {
 		compose func() ([]string, error)
 		want    string // the words after the binary
 	}{
 		"scan":                  {func() ([]string, error) { return e.Scan([]string{"mute", "2B"}) }, "mute scan 2B"},
-		"enact":                 {enact([]string{"mute", "2B"}, "on", false), "mute enact 2B on"},
-		"enact with consent":    {enact([]string{"scene"}, "B", true), "scene enact --consent B"},
-		"an omen with a dash":   {enact([]string{"level"}, "-0.5", false), "level enact -- -0.5"},
-		"an unreadable spirit":  {enact([]string{"pulse"}, "fast", false), "pulse enact fast"},
+		"enact":                 {enact([]string{"mute", "2B"}, "on", lexmechanica.Plainly), "mute enact 2B on"},
+		"enact with consent":    {enact([]string{"scene"}, "B", lexmechanica.Consented), "scene enact --consent B"},
+		"an omen with a dash":   {enact([]string{"level"}, "-0.5", lexmechanica.Plainly), "level enact -- -0.5"},
+		"an unreadable spirit":  {enact([]string{"pulse"}, "fast", lexmechanica.Plainly), "pulse enact fast"},
 		"an incantation":        {speak("preset", "next"), "preset next"},
 		"enact as incantation":  {speak("mute", "enact", "1A", "off"), "mute enact 1A off"},
 		"never read, no heresy": {func() ([]string, error) { return e.Scan([]string{"pulse"}) }, ""},
@@ -64,15 +64,15 @@ func TestTheWordsThatBidALexmechanic(t *testing.T) {
 		compose func() ([]string, error)
 		want    string
 	}{
-		"unknown spirit":       {enact([]string{"scone"}, "A", false), `knows no machine-spirit "scone" (it knows "scene", "mute"`},
-		"missing facet":        {enact([]string{"mute"}, "on", false), "is told apart by 1: ROW, yet 0 are written"},
-		"unwanted facet":       {enact([]string{"scene", "x"}, "A", false), "has no facets, yet 1 are written"},
-		"unknown facet":        {enact([]string{"mute", "9Z"}, "on", false), `the facet ROW of the machine-spirit "mute" cannot be "9Z" (it may be "1A", "2B")`},
-		"unknown omen":         {enact([]string{"scene"}, "Z", false), `knows no omen "Z" (it may be "A", "B", "C")`},
-		"no number":            {enact([]string{"level"}, "loud", false), `"loud", which is no number`},
-		"beyond the bounds":    {enact([]string{"level"}, "2", false), "lies beyond its bounds (from -1 to 1)"},
-		"between the steps":    {enact([]string{"preset"}, "1.5", false), "no whole number of steps of 1 from 0"},
-		"read only":            {enact([]string{"dirty"}, "no", false), "can only be read, never set"},
+		"unknown spirit":       {enact([]string{"scone"}, "A", lexmechanica.Plainly), `knows no machine-spirit "scone" (it knows "scene", "mute"`},
+		"missing facet":        {enact([]string{"mute"}, "on", lexmechanica.Plainly), "is told apart by 1: ROW, yet 0 are written"},
+		"unwanted facet":       {enact([]string{"scene", "x"}, "A", lexmechanica.Plainly), "has no facets, yet 1 are written"},
+		"unknown facet":        {enact([]string{"mute", "9Z"}, "on", lexmechanica.Plainly), `the facet ROW of the machine-spirit "mute" cannot be "9Z" (it may be "1A", "2B")`},
+		"unknown omen":         {enact([]string{"scene"}, "Z", lexmechanica.Plainly), `knows no omen "Z" (it may be "A", "B", "C")`},
+		"no number":            {enact([]string{"level"}, "loud", lexmechanica.Plainly), `"loud", which is no number`},
+		"beyond the bounds":    {enact([]string{"level"}, "2", lexmechanica.Plainly), "lies beyond its bounds (from -1 to 1)"},
+		"between the steps":    {enact([]string{"preset"}, "1.5", lexmechanica.Plainly), "no whole number of steps of 1 from 0"},
+		"read only":            {enact([]string{"dirty"}, "no", lexmechanica.Plainly), "can only be read, never set"},
 		"no incantation named": {speak("preset"), `yet no incantation of it (it knows "next", "enact")`},
 		"unknown incantation":  {speak("preset", "last"), `knows no incantation "last"`},
 		"too many words":       {speak("preset", "next", "2"), "takes at most 0 words after its name, yet 1 are written"},

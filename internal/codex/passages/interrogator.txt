@@ -1,0 +1,31 @@
+Who asks the master for the consent a lexmechanic needs, written in the settings
+
+When a rite is about to do what has a price, its master is asked for consent
+first. In the settings, servitor.json beside the rites of the Librarium,
+"interrogator" names where:
+
+  "auto"      at the terminal when one attends the invocation, else through a
+              window of logis (this is the default)
+  "terminal"  at the terminal alone
+  "logis"     through a window of logis alone, even from a terminal
+  "off"       nobody is asked, and whatever needs consent is refused
+
+At the terminal the servitor waits for your answer as long as you like, and
+only "y" or "yes" consents. What was typed before the question was seen is cast
+away. An invocation that labours behind the scenes of a terminal is asked
+through logis.
+
+A window of logis shows refusal first, so that a stray enter changes nothing;
+escape, or turning away from it, refuses as well. Unanswered for 10s it closes,
+and that is no consent: the invocation is refused, and the desktop is told,
+should the vox allow it.
+
+The cogitator always asks by a dialog of its own, where y consents and n
+refuses, whatever the settings say.
+
+Kindred passages: consent, lexmechanic, intercessor, vox
+
+Exempla:
+  "interrogator": "auto"
+
+  "interrogator": "off"

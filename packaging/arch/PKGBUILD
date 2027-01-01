@@ -16,7 +16,8 @@ license=('MIT')
 depends=('glibc')
 makedepends=('go>=2:1.27.1' 'git')
 optdepends=('sudo: an intercessor for exalted verses'
-	'polkit: run0 and pkexec as intercessors for exalted verses')
+	'polkit: run0 and pkexec as intercessors for exalted verses'
+	'logis: asks for consent where no terminal attends')
 
 prepare() {
 	cd "$_forge"

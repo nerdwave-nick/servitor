@@ -66,7 +66,8 @@ domain and the code; never add plain words or plain glosses to anything a user r
 | item or action of a helper, with its parameters | spirit | `spirit` (list: machine-spirit, then facets; or incantation and its operands) |
 | parameter that selects an instance | facet | operands of a lexmechanic's `scan` |
 | registration of a helper (description + binary hash) | enlistment | `$XDG_STATE_HOME/servitor/lexmechanics/<name>.json`, written by `<helper> lex enlist` |
-| confirmation before a lossy action | consent | a lexmechanic's death-mark 4, `--consent` |
+| confirmation before a lossy action | consent | a lexmechanic's death-mark 4; key `consent` beside `lexmechanic`; `invoke --consent` |
+| who asks for that confirmation (terminal / logis window) | interrogator | settings `interrogator`: `auto` / `terminal` / `logis` / `off`; `internal/interrogator` |
 | read command | scan | `auspex.scan` |
 | per-state check, exit 0 = yes | trials | `auspex.trials` (keyed by omen) |
 | set command | enact | `enact` (keyed by omen) |

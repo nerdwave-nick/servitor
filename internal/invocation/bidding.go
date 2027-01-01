@@ -16,12 +16,16 @@ type bidden struct {
 	*lexmechanica.Enlisted
 	name   string
 	spirit []string
+	order  order // what it is bidden to do; its reversion is another
+	p      *Consents
+	asking string // who asks, should it ask amid the liturgy
 }
 
 // bidding examines what a lexmechanic is bidden to do: its words are
 // rendered, and it must be enlisted, its binary still the one enlisted.
 func (p *preflight) bidding(b *librarium.Bidding) (*bidden, bool) {
-	out, ok := &bidden{name: b.Lexmechanic}, true
+	out, ok := &bidden{name: b.Lexmechanic, p: p.opts.Consents, asking: asking(p.verse(0, ""))}, true
+	out.order.granted = b.Consent || p.opts.Consents != nil && p.opts.Consents.all
 	for i, w := range b.Spirit {
 		word, rendered := p.render(fmt.Sprintf("spirit/%d", i), w)
 		out.spirit, ok = append(out.spirit, word), ok && rendered
@@ -37,10 +41,24 @@ func (p *preflight) bidding(b *librarium.Bidding) (*bidden, bool) {
 	return out, ok
 }
 
+// ordered composes the order in every manner it may be spoken; compose has
+// vouched for it once already.
+func (b *bidden) ordered(compose func(lexmechanica.Manner) ([]string, error)) (err error) {
+	for _, m := range []struct {
+		in   lexmechanica.Manner
+		argv *[]string
+	}{{lexmechanica.Plainly, &b.order.plain}, {lexmechanica.Consented, &b.order.consented}, {lexmechanica.Foreseen, &b.order.foreseen}} {
+		if *m.argv, err = compose(m.in); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // enacting is the command that brings the machine-spirit into omen, which
 // is denounced where it is written when the lexmechanic does not know it.
 func (p *preflight) enacting(b *bidden, ms *librarium.MachineSpirit, omen string) ([]string, bool) {
-	argv, err := b.Enact(b.spirit, omen, false)
+	err := b.ordered(func(in lexmechanica.Manner) ([]string, error) { return b.Enact(b.spirit, omen, in) })
 	var unknown *lexmechanica.UnknownOmen
 	switch {
 	case errors.As(err, &unknown) && !ms.Omens.IsZero():
@@ -48,7 +66,7 @@ func (p *preflight) enacting(b *bidden, ms *librarium.MachineSpirit, omen string
 	case err != nil:
 		p.denounce("spirit", "%v", err)
 	}
-	return argv, err == nil
+	return b.order.argv(), err == nil
 }
 
 // incantationBidden is the command of an incantation a lexmechanic is
@@ -59,15 +77,14 @@ func (p *preflight) incantationBidden(s *librarium.Incantation) performer {
 	if !ok || !okUtterance {
 		return nil
 	}
-	argv, err := b.Incantation(b.spirit, false)
-	if err != nil {
+	if err := b.ordered(func(in lexmechanica.Manner) ([]string, error) { return b.Incantation(b.spirit, in) }); err != nil {
 		p.denounce("spirit", "%v", err)
 		return nil
 	}
 	if sp.Reversion != "" && !p.speakable(sp.Tongue) {
 		return nil
 	}
-	sp.Argv, sp.Lexmechanic = argv, b.name
+	sp.Argv, sp.Lexmechanic = b.order.argv(), b.name
 	sp.Words = strings.Join(append([]string{b.name}, b.spirit...), " ")
 	step := p.spoken(s.Kind(), sp).(*speaker)
 	step.bidden = b
@@ -81,32 +98,46 @@ const (
 	markNeedsConsent = 4
 )
 
-// bid awakens the lexmechanic, whose binary must still be the one it
-// enlisted with, with the command v holds, and tells how it fell in the
-// words of its contract. touched is false when it is certain that nothing was
-// changed.
+// bid bids the lexmechanic carry out its order, spoken with the hall, the
+// environment and the patience of v. Its binary must still be the one it
+// enlisted with. Should it ask for consent, it is bidden again with it, once
+// the master has consented to that very question: beforehand, or asked now.
+// touched is false when it is certain that nothing was changed.
 func (b *bidden) bid(ctx context.Context, v voice) (said string, touched bool, err error) {
+	v.argv = b.order.argv()
+	said, touched, question, err := b.command(ctx, v)
+	if question == "" || b.order.granted {
+		return said, touched, err
+	}
+	if err := b.p.put(ctx, []plea{{b.name, b.asking, question}}); err != nil {
+		if errors.Is(err, errHalted) {
+			return said, false, err
+		}
+		return said, false, fmt.Errorf("the lexmechanic %q changed nothing, for %w", b.name, err)
+	}
+	v.argv = b.order.consented
+	said, touched, _, err = b.command(ctx, v)
+	return said, touched, err
+}
+
+// command speaks v to the lexmechanic, and tells how it fell in the words of
+// its contract; question is what it asks when it needs consent.
+func (b *bidden) command(ctx context.Context, v voice) (said string, touched bool, question string, err error) {
 	if err := b.Proven(); err != nil {
-		return "", false, err
+		return "", false, "", err
 	}
-	var answer echo
-	said, err = Utter(ctx, Utterance{Argv: v.argv, Dir: v.dir, Env: v.env, Patience: v.patience, Answer: &answer})
+	said, answer, mark, err := b.awaken(ctx, v)
 	var unawakened *Unawakened
-	if errors.As(err, &unawakened) {
-		return said, false, err
+	switch {
+	case errors.As(err, &unawakened):
+		return said, false, "", err
+	case mark == markMisspoken:
+		return said, false, "", err
+	case mark == markNeedsConsent:
+		return said, false, answer, fmt.Errorf("the lexmechanic %q asks for its master's consent, and changed nothing: %s",
+			b.name, answer)
+	case mark == markUnconfirmed:
+		return said, true, "", fmt.Errorf("the lexmechanic %q cannot tell whether its work was done", b.name)
 	}
-	var mark *DeathMark
-	if !errors.As(err, &mark) {
-		return said, true, err
-	}
-	switch mark.Mark {
-	case markMisspoken:
-		return said, false, err
-	case markNeedsConsent:
-		question, _, _ := strings.Cut(strings.TrimSpace(string(answer.b)), "\n")
-		return said, false, fmt.Errorf("the lexmechanic %q asks for its master's consent, and changed nothing: %s", b.name, question)
-	case markUnconfirmed:
-		return said, true, fmt.Errorf("the lexmechanic %q cannot tell whether its work was done", b.name)
-	}
-	return said, true, err
+	return said, true, "", err
 }

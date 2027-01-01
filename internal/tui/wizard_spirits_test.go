@@ -287,7 +287,7 @@ const biddenII = `{
   "aspects": ["dark", "light"],
   "subjects": [
     {"name": "microphone", "designation": "machine-spirit", "purpose": "the voice", "lexmechanic": "rig",
-     "spirit": ["mute", "2B"], "omens": {"dark": "on", "*": "off"}, "patience": "4s", "introit": ["next"]},
+     "spirit": ["mute", "2B"], "omens": {"dark": "on", "*": "off"}, "consent": true, "patience": "4s", "introit": ["next"]},
     {"name": "pulse", "designation": "machine-spirit", "lexmechanic": "rig", "spirit": ["pulse"], "recessional": ["back"]}
   ],
   "observances": [

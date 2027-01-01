@@ -26,7 +26,7 @@ var (
 
 // ReservedRunes are runes of the servitor's own rituals; no inscription may
 // bear their names.
-var ReservedRunes = []string{"foresee", "silence", "librarium", "chronicle", "log", "help", "binharic", "json"}
+var ReservedRunes = []string{"foresee", "silence", "consent", "librarium", "chronicle", "log", "help", "binharic", "json"}
 
 var (
 	nameRe    = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]*$`)

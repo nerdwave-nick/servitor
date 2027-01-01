@@ -2,6 +2,7 @@ package rituals
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/nerdwave-nick/servitor/internal/augury"
 	"github.com/nerdwave-nick/servitor/internal/chronicle"
@@ -35,6 +36,14 @@ type Petition struct {
 	// exalted verses of the rite; nil refuses a rite holding any. The
 	// command line lends one, and the cogitator one of its own.
 	Exaltation *Exaltation
+	// Consented tells that the master consents beforehand to whatever a
+	// lexmechanic would ask.
+	Consented bool
+	// Interrogate asks the master for the consents the rite needs otherwise;
+	// nil asks nobody, and what needs consent is refused.
+	Interrogate invocation.Interrogator
+
+	consents *invocation.Consents
 }
 
 // Result is what came of a petition.
@@ -47,9 +56,15 @@ type Result struct {
 	// Former is how the rite stood before: when Options.Former is empty it
 	// tells whether the rite lay dormant or its aspect could not be read.
 	// It is empty for an edict, whose aspect is never read.
-	Former    augury.Standing
-	Foresight []invocation.Foresight // what every step that passed the pre-flight would do
-	Outcome   *invocation.Outcome    // nil when foreseen or refused
+	Former augury.Standing
+	// Questions are what the lexmechanics would ask the master before they go
+	// on, when the invocation is foreseen and nothing consents to them.
+	Questions []invocation.Question
+	// Unforeseen tells of each command that could not be foreseen why; it may
+	// ask, or fall, when its turn comes.
+	Unforeseen []string
+	Foresight  []invocation.Foresight // what every step that passed the pre-flight would do
+	Outcome    *invocation.Outcome    // nil when foreseen or refused
 	// Entry is the line this performance added to the chronicle, nil when
 	// foreseen or refused. It is borne even when the chronicle could not be
 	// written; that is lamented.
@@ -105,6 +120,7 @@ func (s *Servitor) Invoke(ctx context.Context, p Petition) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
+	p.consents = invocation.NewConsents(p.Consented, p.Interrogate)
 	res := Result{Rite: r}
 	exalting, err := s.exaltation(r, p, &res)
 	if err != nil {
@@ -142,8 +158,14 @@ func (s *Servitor) Invoke(ctx context.Context, p Petition) (Result, error) {
 	if err == nil {
 		err = held.amiss()
 	}
+	if err == nil && p.Foresee {
+		res.Questions, res.Unforeseen = inv.Questions(ctx)
+	}
 	if err != nil || p.Foresee {
 		return res, err
+	}
+	if err := inv.Consent(ctx); err != nil {
+		return res, unconsented(r, p.Aspect, err)
 	}
 	var (
 		x invocation.Exalter
@@ -162,6 +184,11 @@ func (s *Servitor) Invoke(ctx context.Context, p Petition) (Result, error) {
 			if inv, err = s.behold(r, p, inscriptions, &res, e, unread); err != nil {
 				e.abandon()
 				return res, err
+			}
+			// The plan may now hold what it did not hold before.
+			if err := inv.Consent(ctx); err != nil {
+				e.abandon()
+				return res, unconsented(r, p.Aspect, err)
 			}
 		}
 		x = e
@@ -209,7 +236,7 @@ func (s *Servitor) prepare(r *librarium.Rite, p Petition, inscriptions map[strin
 	res *Result) (*invocation.Invocation, error) {
 	env, orders := s.env(), s.Orders()
 	res.Options = invocation.Options{Aspect: p.Aspect, Edict: r.Edict, Inscriptions: inscriptions, Orders: orders,
-		Env: env, Herald: p.Herald}
+		Env: env, Herald: p.Herald, Consents: p.consents}
 	opts := s.auguryOf(p, inscriptions)
 	if r.Edict {
 		// An edict stands in no aspect to be read: only the inscriptions
@@ -260,6 +287,12 @@ func (s *Servitor) stamped(readings []invocation.Reading) []invocation.Reading {
 		}
 	}
 	return readings
+}
+
+// unconsented is the lament of an invocation refused for want of consent,
+// before anything was touched.
+func unconsented(r *librarium.Rite, aspect string, err error) error {
+	return fmt.Errorf("%s is refused, and nothing was touched: %w", invocationOf(r, aspect), err)
 }
 
 func (r *Result) lament(err error) {
