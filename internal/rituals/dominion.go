@@ -90,7 +90,7 @@ func (s *Servitor) holdDominion(ctx context.Context, r *librarium.Rite, p Petiti
 	// The places are worked out from the scripture before the augury: the
 	// former aspect is not known yet, and covers tells whether the
 	// pre-flight reveals places beyond these.
-	scouted, _ := invocation.Prepare(r, invocation.Options{Aspect: p.Aspect, Inscriptions: inscriptions})
+	scouted, _ := invocation.Prepare(r, invocation.Options{Aspect: p.Aspect, Inscriptions: inscriptions, Env: s.env()})
 	if err := d.seize(scouted.Foresee()); err != nil {
 		d.relinquish()
 		return nil, err

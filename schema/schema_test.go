@@ -128,7 +128,7 @@ func TestRiteSchema_KnowsEveryKeyOfTheLibrarium(t *testing.T) {
 		librarium.ReservedRunes) {
 		t.Errorf("reserved runes %v, want %v", reserved, librarium.ReservedRunes)
 	}
-	objects := []string{"inscription", "tome", "subject", "observance", "entry", "spiritAuspex", "exaltedRelics"}
+	objects := []string{"inscription", "tome", "subject", "observance", "entry", "spiritAuspex", "exaltedRelics", "biddenSubject", "biddenSpeech"}
 	unions := []struct {
 		union, prefix string
 		designations  []string

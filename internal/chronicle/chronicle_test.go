@@ -72,6 +72,7 @@ func size(t *testing.T, path string) int64 {
 func TestAppend_KeepsTheChronicleInTheStateHome(t *testing.T) {
 	state := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", state)
+	t.Setenv("SERVITOR_STATE", "")
 	t.Setenv(librarium.EnvChronicle, "")
 	path := (*librarium.Settings)(nil).Resolve(librarium.Runes{}, os.LookupEnv).Chronicle
 

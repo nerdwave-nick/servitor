@@ -5,7 +5,8 @@ scripture-file of binharic at
 
   $XDG_STATE_HOME/servitor/data-slates/<rite>.json
 
-(beneath ~/.local/state when $XDG_STATE_HOME is unset). It is written by the
+(beneath ~/.local/state when $XDG_STATE_HOME is unset; $SERVITOR_STATE, when
+set, stands for $XDG_STATE_HOME/servitor everywhere). It is written by the
 servitor alone, after each invocation it performs — never by a subject or a
 verse, never by hand, never by the exalted servitor — and it holds three
 things:

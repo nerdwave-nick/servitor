@@ -90,6 +90,9 @@ func foreseenPlan(p invocation.SubjectPlan, spirit bool) string {
 	if p.Changing {
 		told = "changing"
 	}
+	if p.Swayed != "" {
+		told = "weighed anew once " + p.Swayed + " is set, for it sways it"
+	}
 	if !spirit {
 		return told
 	}
@@ -202,6 +205,9 @@ func foreseeSpeech(w io.Writer, sp invocation.Speech) {
 	how := "spoken in the tongue " + sp.Tongue
 	if sp.Shebang {
 		how = "recited by its own shebang"
+	}
+	if sp.Lexmechanic != "" {
+		how = "bidden of the lexmechanic " + sp.Lexmechanic
 	}
 	fmt.Fprintf(w, "  %s, with the patience of %v: %s\n", how, sp.Patience, quoteArgv(sp.Argv))
 	if sp.Reversion != "" {

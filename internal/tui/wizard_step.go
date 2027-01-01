@@ -57,7 +57,11 @@ func (w *wizard) essencePage(m *model) tea.Cmd {
 	}
 	addExaltation(f, sd, w.exaltedNoun())
 	if hasFurther(k) {
-		f.addToggle("further", "Further rites", sd.further, furtherHints[k])
+		hint := furtherHints[k]
+		if k == kindMachineSpirit && sd.bidding != nil {
+			hint = "Unveil the patience of its lexmechanic; rarely needed."
+		}
+		f.addToggle("further", "Further rites", sd.further, hint)
 	}
 	return w.setForm(m, pageEssence, 0, f)
 }
@@ -89,6 +93,9 @@ func (w *wizard) furtherPage(m *model) tea.Cmd {
 	fx := w.work.fixed
 	f := newForm(m.t)
 	for _, k := range furtherKeys[w.work.kind] {
+		if k == "tongue" && w.work.kind == kindMachineSpirit && w.work.bidding != nil {
+			continue // a lexmechanic speaks for itself
+		}
 		switch k {
 		case "seal":
 			f.addText("seal", "Seal", fx["seal"], "0644",
@@ -116,6 +123,12 @@ func (w *wizard) varying() [][2]string {
 		if w.station == stationObservances {
 			command = "words" // as the observance writes it
 		}
+		if w.work.bidding != nil { // a lexmechanic is bidden in place of the words
+			if w.work.further {
+				return [][2]string{{"reversion", "reversion"}}
+			}
+			return nil
+		}
 		if w.work.further {
 			return [][2]string{{"command", command}, {"reversion", "reversion"}}
 		}
@@ -125,6 +138,15 @@ func (w *wizard) varying() [][2]string {
 		return [][2]string{{"command", "scroll"}, {"offerings", "offerings"}, {"reversion", "reversion"}}
 	}
 	return [][2]string{{"command", "scroll"}}
+}
+
+// spokenOnce is how the words spoken on a page of their own are called; ""
+// when there are none, for a lexmechanic is bidden in their place.
+func (w *wizard) spokenOnce() string {
+	if v := w.varying(); len(v) > 0 {
+		return v[0][1]
+	}
+	return ""
 }
 
 // textOf is the varied text the key names.

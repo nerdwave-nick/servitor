@@ -129,6 +129,7 @@ func newSudoWorld(t *testing.T) *sudoWorld {
 	t.Setenv("HOME", w.rootDir)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(w.rootDir, ".xdg-config"))
 	t.Setenv("XDG_STATE_HOME", filepath.Join(w.rootDir, ".xdg-state"))
+	t.Setenv("SERVITOR_STATE", "")
 	t.Setenv("XDG_DATA_HOME", filepath.Join(w.rootDir, ".xdg-data"))
 	t.Setenv("SUDO_USER", "adept")
 	t.Setenv("SUDO_HOME", w.invoker)

@@ -285,6 +285,8 @@ func subjectWords(s librarium.Subject) string {
 		return m.Name
 	case *librarium.MachineSpirit:
 		switch {
+		case m.Bidding != nil:
+			return m.Bidding.String()
 		case m.Auspex == nil:
 			return "(never read)"
 		case m.Auspex.Scan == "":
@@ -306,6 +308,9 @@ func stepWords(step librarium.Step) string {
 	}
 	switch s := step.(type) {
 	case *librarium.Incantation:
+		if s.Bidding != nil {
+			return s.Bidding.String()
+		}
 		return written(s.Command)
 	case *librarium.Litany:
 		return written(s.Scroll)

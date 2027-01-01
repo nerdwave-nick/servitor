@@ -94,6 +94,9 @@ func subjectWords(sd subjectDraft, aspects []string) string {
 	if sd.step.kind != kindMachineSpirit {
 		return stepWords(sd.step.toStep(aspects), "")
 	}
+	if sd.step.bidding != nil {
+		return sd.step.bidding.String()
+	}
 	if sd.spirit.scan != "" {
 		return sd.spirit.scan
 	}

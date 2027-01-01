@@ -26,7 +26,7 @@ type Entry struct {
 	// first.
 	Reversions []Reversion `json:"reversions,omitempty"`
 	// Changed names, for a rite of aspects alone, the
-	// subjects it set and proved, in written order; [] when it changed
+	// subjects it set and proved, in the order set; [] when it changed
 	// nothing, and absent for every other rite.
 	Changed []string `json:"changed,omitzero"`
 	// Intercessor and Sigil name, for an invocation with exalted verses

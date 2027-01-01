@@ -1,0 +1,31 @@
+The words that follow the name of a lexmechanic when it is bidden
+
+"spirit" stands beside "lexmechanic" and is a list of words, the first of
+which names one of its machine-spirits. What follows depends on who bears it.
+
+Upon a machine-spirit subject, the facets follow: the words that tell apart
+the many spirits of one name, such as the row of a mute, or the cell and index
+of a dial. Their number is the lexmechanic's to say, and may be none. The
+omens of the subject are its omens of each aspect, as ever; the servitor reads
+it by the lexmechanic's scan and sets it by its enact.
+
+Upon an incantation, the name of one of the spirit's incantations follows, then
+whatever that is offered; or the word "enact", the facets, and last the omen.
+
+Every word may hold placeholders, and each is handed to the lexmechanic as one
+word, whatever it holds: nothing is pasted into a tongue, so an inscription may
+bear quotation marks and blanks without harm. Omens that are numbers are alike
+however they are written: 0.50 is 0.5.
+
+To learn the machine-spirits of a lexmechanic, its facets and its omens, speak
+its own name alone, or complete its words in your tongue of choice.
+
+Kindred passages: lexmechanic, machine-spirit, incantation, omens, placeholders
+
+Exempla:
+  "lexmechanic": "quad-cortex", "spirit": ["scene"]
+
+  "lexmechanic": "quad-cortex", "spirit": ["param", "2B/8", "1"]
+
+  // of an incantation
+  "lexmechanic": "quad-cortex", "spirit": ["preset", "enact", "{{inscription.preset}}"]

@@ -21,6 +21,7 @@ func TestExalt_RefusesWithoutTheMachinesAuthority(t *testing.T) {
 	t.Setenv("SUDO_USER", "adept")
 	t.Setenv("SUDO_HOME", "/home/adept")
 	t.Setenv("XDG_STATE_HOME", "/kept/state")
+	t.Setenv("SERVITOR_STATE", "")
 	home := os.Getenv("HOME")
 	var out, errb bytes.Buffer
 	code := Execute([]string{"__exalt", "hallow", "0123456789ab", "on"}, &out, &errb)

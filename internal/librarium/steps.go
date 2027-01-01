@@ -86,9 +86,13 @@ type Utterance struct {
 	Relics []string
 }
 
-// Incantation speaks one line of command in a tongue.
+// Incantation speaks one line of command in a tongue, or bids a lexmechanic.
 type Incantation struct {
 	Command AspectMap[string]
+	// Bidding is what a lexmechanic is bidden in place of the command, which
+	// is then zero; nil when the incantation speaks words of its own. Its
+	// tongue then speaks its reversion alone.
+	Bidding *Bidding
 	Utterance
 }
 

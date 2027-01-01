@@ -109,6 +109,9 @@ func foreseenSpeech(sp invocation.Speech) []string {
 	if sp.Shebang {
 		how = "recited by its own shebang"
 	}
+	if sp.Lexmechanic != "" {
+		how = "bidden of the lexmechanic " + sp.Lexmechanic
+	}
 	out := []string{fmt.Sprintf("  %s, with the patience of %v: %s", how, sp.Patience, quoteArgv(sp.Argv))}
 	if sp.Reversion != "" {
 		out = append(out, "  should the rite fall, its reversion: "+sp.Reversion)

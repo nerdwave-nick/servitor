@@ -12,6 +12,9 @@ import (
 
 // incantation examines an incantation: its command and its utterance.
 func (p *preflight) incantation(s *librarium.Incantation) performer {
+	if s.Bidding != nil {
+		return p.incantationBidden(s)
+	}
 	words, okWords := p.words(wordsKey(s.Kind()), s.Command)
 	sp, okUtterance := p.utterance(s.Utterance)
 	if !okWords || !okUtterance {
@@ -157,10 +160,13 @@ type speaker struct {
 	v      Verse
 	speech Speech
 	litany bool
-	dir    string
-	env    []string
-	said   string // what perform uttered
-	unsaid string // what revert uttered
+	bidden *bidden // the lexmechanic bidden; nil when the step speaks words of its own
+	// untouched tells that the lexmechanic fell, yet certainly changed nothing.
+	untouched bool
+	dir       string
+	env       []string
+	said      string // what perform uttered
+	unsaid    string // what revert uttered
 }
 
 func (s *speaker) verse() Verse { return s.v }
@@ -186,14 +192,21 @@ func (s *speaker) perform(ctx context.Context) error {
 		argv = litanyArgv(sp)
 	}
 	var err error
+	if s.bidden != nil {
+		var touched bool
+		s.said, touched, err = s.bidden.bid(ctx, s.voice(argv))
+		s.untouched = err != nil && !touched
+		return err
+	}
 	s.said, err = s.voice(argv).speak(ctx)
 	return err
 }
 
 // revert speaks the reversion in the tongue, whether or not the step itself
-// triumphed; a step without reversion reverts nothing.
+// triumphed; a step without reversion reverts nothing, and neither does a
+// lexmechanic that certainly did nothing.
 func (s *speaker) revert() (bool, error) {
-	if s.speech.Reversion == "" {
+	if s.speech.Reversion == "" || s.untouched {
 		return false, nil
 	}
 	var err error

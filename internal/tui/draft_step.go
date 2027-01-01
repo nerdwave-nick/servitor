@@ -27,6 +27,10 @@ type stepDraft struct {
 	// page while it is exalted ("exalted" stands in fixed) and kept while
 	// it is not, yet written into the scripture only while it is.
 	relics []string
+	// bidding is what a lexmechanic is bidden in place of the command, or of
+	// a machine-spirit's auspex and enact words. The wizard keeps it as the
+	// scripture writes it.
+	bidding *librarium.Bidding
 }
 
 // newStepDraft is a new step of kind k. Scripture differs per aspect
@@ -78,7 +82,9 @@ func stepFrom(s librarium.Step) stepDraft {
 		flag("zeal", s.Zeal)
 		sd.anchor = variedFrom(s.Anchor)
 	case *librarium.Incantation:
-		sd.command = variedFrom(s.Command)
+		if sd.bidding = s.Bidding; sd.bidding == nil {
+			sd.command = variedFrom(s.Command)
+		}
 		sd.utteranceFrom(s.Utterance)
 	case *librarium.Litany:
 		sd.command = variedFrom(s.Scroll)
@@ -123,6 +129,9 @@ func (sd stepDraft) toStep(aspects []string) librarium.Step {
 		return &librarium.Tether{Name: f["tether"], Anchor: sd.anchor.toMap(aspects), Zeal: f["zeal"] == "true",
 			Exalted: exalted}
 	case librarium.KindIncantation:
+		if sd.bidding != nil {
+			return &librarium.Incantation{Bidding: sd.bidding, Utterance: sd.utterance(aspects)}
+		}
 		return &librarium.Incantation{Command: sd.command.toMap(aspects), Utterance: sd.utterance(aspects)}
 	}
 	return &librarium.Litany{Scroll: sd.command.toMap(aspects), Offerings: offeringsTo(sd.offerings, aspects),

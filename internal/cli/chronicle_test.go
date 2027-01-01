@@ -36,6 +36,7 @@ func heededChronicle(t *testing.T, args ...string) string {
 func TestChronicleRune_PlacesTheChronicle(t *testing.T) {
 	state := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", state)
+	t.Setenv("SERVITOR_STATE", "")
 	t.Setenv(librarium.EnvChronicle, "")
 	cases := []struct {
 		name string

@@ -23,7 +23,7 @@ The chronicle is kept at the first of these that speaks: the universal rune
 --chronicle, given to any ritual; then the environment's SERVITOR_CHRONICLE;
 then the key "chronicle" of the settings; then
 $XDG_STATE_HOME/servitor/chronicle.jsonl (or ~/.local/state/servitor/ when
-$XDG_STATE_HOME is not set). A leading "~" and the $NAMES of the environment
+$XDG_STATE_HOME is not set; $SERVITOR_STATE, when set, stands for both). A leading "~" and the $NAMES of the environment
 are expanded; a relative path given by rune or environment is reckoned from
 the hall the servitor was summoned in, and one given in the settings from
 the Librarium.

@@ -71,7 +71,7 @@ func (d *decoder) judgeSubjects() {
 	r := d.rite
 	for i, s := range r.Subjects {
 		ptr := r.subjectPointer(i)
-		if ms, ok := s.Matter.(*MachineSpirit); ok && ms.Auspex == nil {
+		if ms, ok := s.Matter.(*MachineSpirit); ok && ms.Auspex == nil && ms.Bidding == nil {
 			sharper := ""
 			if ms.Exalted {
 				sharper = "; being exalted, it calls for the master's proof on every invocation as well — should " +

@@ -59,6 +59,7 @@ func (s *Servitor) Inquire(names []string, spareVessels bool) (librarium.Finding
 		e.exaltation()
 		if !spareVessels {
 			e.machine()
+			e.biddings(s.env())
 			e.omens(s)
 			e.sanction(s)
 		}

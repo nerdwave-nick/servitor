@@ -33,8 +33,9 @@ func (a *Augury) readSubjects(ctx context.Context, s *seer, opts Options) {
 			}
 		case *librarium.MachineSpirit:
 			switch {
-			case m.Auspex == nil:
-			case m.Auspex.Exalted:
+			case opts.unread(m):
+				a.Readings[i].Unread = true
+			case m.Auspex != nil && m.Auspex.Exalted:
 				if omens[i] = s.remembered(sub, opts); omens[i] != nil {
 					o := omens[i]
 					a.Readings[i] = invocation.Reading{Omen: o.Read, Aspects: o.Aspects, At: o.ReadAt, Stale: true}
@@ -82,6 +83,17 @@ func (s *seer) invoked(opts Options) {
 // An exalted auspex is never spoken here, nor a forgone one; a sanctum
 // reads only the aspect its marker records.
 func ReadSubject(ctx context.Context, r *librarium.Rite, i int, opts Options) invocation.Reading {
+	return readSubject(ctx, r, i, opts, true)
+}
+
+// SeeSubject reads the subject at index i of the rite r as an augury reads it:
+// as ReadSubject does, save that a machine-spirit that has a scan is read by
+// it, never by its trials.
+func SeeSubject(ctx context.Context, r *librarium.Rite, i int, opts Options) invocation.Reading {
+	return readSubject(ctx, r, i, opts, false)
+}
+
+func readSubject(ctx context.Context, r *librarium.Rite, i int, opts Options, proving bool) invocation.Reading {
 	slate, _ := ReadSlate(opts.env(), r.Name)
 	s := newSeer(r, slate)
 	s.invoked(opts)
@@ -92,9 +104,9 @@ func ReadSubject(ctx context.Context, r *librarium.Rite, i int, opts Options) in
 			return invocation.Reading{Aspects: []string{aspect}}
 		}
 	case *librarium.MachineSpirit:
-		if m.Auspex != nil && !m.Auspex.Exalted && !opts.ForgoAuspex {
-			read := s.spirit(sub, opts, true).hear(ctx, opts.Places)
-			return invocation.Reading{Omen: read.omen, Aspects: read.aspects}
+		if !opts.unread(m) && (m.Auspex == nil || !m.Auspex.Exalted) && !opts.ForgoAuspex {
+			read := s.spirit(sub, opts, proving).hear(ctx, opts.Places)
+			return read.reading()
 		}
 	default:
 		return invocation.Reading{Aspects: aspectsOf(s.builtIn(sub))}
@@ -117,7 +129,7 @@ func Fitting(r *librarium.Rite, i int, opts Options, shown []string) invocation.
 	s := newSeer(r, slate)
 	s.invoked(opts)
 	read := s.spirit(sub, opts, false).fits(shown)
-	return invocation.Reading{Omen: read.omen, Aspects: read.aspects}
+	return read.reading()
 }
 
 // hearSpirits awakens the auspexes of the machine-spirits at the indices
@@ -144,7 +156,7 @@ func (a *Augury) hearSpirits(ctx context.Context, s *seer, opts Options, spirits
 	wg.Wait()
 	a.Auspex = Heeded
 	for n, i := range spirits {
-		a.Readings[i] = invocation.Reading{Omen: readings[n].omen, Aspects: readings[n].aspects}
+		a.Readings[i] = readings[n].reading()
 		if len(readings[n].aspects) == 0 {
 			a.Auspex = Mute
 			continue

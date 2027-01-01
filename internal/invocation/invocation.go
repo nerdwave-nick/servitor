@@ -53,6 +53,9 @@ type Options struct {
 	// the tongue and patience their step and rite do not name. Zero orders
 	// speak bash with librarium.DefaultPatience.
 	Orders librarium.Orders
+	// Env is the environment that places the enlistments of lexmechanics;
+	// nil is the servitor's own.
+	Env librarium.Environment
 	// Herald hears the vox-casts and the failure of the performance; nil
 	// hears nothing.
 	Herald Herald
@@ -64,6 +67,10 @@ type Options struct {
 	// rite's subjects) once it is set, to prove it; nil proves no
 	// machine-spirit, and each then falls.
 	Reader Reader
+	// Seer reads one machine-spirit as the Readings were read, by its scan
+	// where it has one, while the Reader proves it by its trials; nil is the
+	// Reader.
+	Seer Reader
 }
 
 // Reading is what one subject of a rite of aspects was read to show.
@@ -75,6 +82,14 @@ type Reading struct {
 	// Aspects are the aspects whose omen it shows, in the order of the
 	// rite's; none when it is mute, or was not read.
 	Aspects []string
+	// Heard tells that the auspex gave an answer, be it an omen no aspect
+	// declares; a mute one gave none.
+	Heard bool
+	// Unread marks a machine-spirit that cannot be read at all.
+	Unread bool
+	// Lament is what a lexmechanic told of why it could not read the subject;
+	// "" when it read it, or told nothing.
+	Lament string
 	// At is when it was read; zero when the reader did not tell.
 	At time.Time
 	// Exalted marks a reading the exalted servitor made, the invoker
@@ -129,7 +144,9 @@ type Invocation struct {
 	foresight []Foresight
 	heresies  Heresies
 	performed bool
-	unread    []string // the subjects the exalted servitor reads (see Unread)
+	spirits   []*spiritStep     // every machine-spirit, in the order of their sway
+	builtIns  []*builtInSubject // every other subject
+	unread    []string          // the subjects the exalted servitor reads (see Unread)
 }
 
 // Prepare runs the pre-flight of rite r for opts. The returned invocation
@@ -230,7 +247,13 @@ func uttered(step performer) (said, unsaid string) {
 // exalted servitor (finish, nil without one). A finish unheard after a
 // triumph is a fall at the last exalted step: every step is reverted. Only
 // then is the triumph told.
-func performAll(ctx context.Context, steps []performer, c *crier, finish func() error) Outcome {
+//
+// When every step was performed, hold proves once more that the whole holds
+// (see hold): a subject that no longer shows its omen is a fall like any
+// other. After a fall, once the steps are reverted, restore restores what
+// still differs (see restore). Both may be nil.
+func performAll(ctx context.Context, steps []performer, c *crier, hold func(context.Context) (Verse, error),
+	restore func(*Outcome), finish func() error) Outcome {
 	out := Outcome{Verdict: Triumph}
 	for k, step := range steps {
 		begun := ctx.Err() == nil
@@ -250,37 +273,50 @@ func performAll(ctx context.Context, steps []performer, c *crier, finish func() 
 		if !begun {
 			from = k - 1 // a step never begun has nothing to revert
 		}
-		revertFrom(&out, steps, from)
-		c.fell(step, out)
+		revertFrom(&out, steps, from, restore)
+		c.fell(step.verse(), out)
 		break
+	}
+	if out.Fell == nil && hold != nil {
+		if v, err := hold(ctx); err != nil {
+			out.Deeds = append(out.Deeds, Deed{Verse: v, Heresy: err})
+			out.Fell = &Fall{Verse: v, Heresy: err}
+			revertFrom(&out, steps, len(steps)-1, restore)
+			c.fell(v, out)
+		}
 	}
 	if finish != nil {
 		err := finish()
 		if last := lastExalted(steps); err != nil && out.Fell == nil && last >= 0 {
 			out.Fell = &Fall{Verse: steps[last].verse(), Heresy: fmt.Errorf("the exalted servitor never heard "+
 				"the finish, and reverts by itself what it performed: %w", err)}
-			revertFrom(&out, steps, len(steps)-1)
-			c.fell(steps[last], out)
+			revertFrom(&out, steps, len(steps)-1, restore)
+			c.fell(steps[last].verse(), out)
 		}
 	}
 	c.triumphed(out)
 	return out
 }
 
-// revertFrom reverts steps from … 0, in reverse order, into out: a
-// failing reversion does not stop the others.
-func revertFrom(out *Outcome, steps []performer, from int) {
+// revertFrom reverts steps from … 0, in reverse order, into out, then
+// restores what still differs, unless restore is nil: a failing reversion
+// does not stop the others.
+func revertFrom(out *Outcome, steps []performer, from int, restore func(*Outcome)) {
 	out.Verdict = Reverted
 	for j := from; j >= 0; j-- {
-		reverted, err := steps[j].revert()
+		step := steps[j]
+		reverted, err := step.revert()
 		if !reverted && err == nil {
 			continue
 		}
-		_, unsaid := uttered(steps[j])
-		out.Reversions = append(out.Reversions, Reversion{Verse: steps[j].verse(), Heresy: err, Output: unsaid})
+		_, unsaid := uttered(step)
+		out.Reversions = append(out.Reversions, Reversion{Verse: step.verse(), Heresy: err, Output: unsaid})
 		if err != nil {
 			out.Verdict = Faltered
 		}
+	}
+	if restore != nil {
+		restore(out)
 	}
 }
 

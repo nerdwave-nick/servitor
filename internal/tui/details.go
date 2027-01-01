@@ -204,6 +204,9 @@ func stepWords(step librarium.Step, aspect string) string {
 		}
 		return shortPath(s.Name) + " → " + anchor
 	case *librarium.Incantation:
+		if s.Bidding != nil {
+			return s.Bidding.String()
+		}
 		return written(s.Command, aspect)
 	case *librarium.Litany:
 		words := shortPath(written(s.Scroll, aspect))

@@ -41,7 +41,7 @@ func spiritFrom(ms *librarium.MachineSpirit) (stepDraft, spiritDraft) {
 	if ms.Exalted {
 		sd.fixed["exalted"] = "true"
 	}
-	sd.relics = ms.Relics
+	sd.relics, sd.bidding = ms.Relics, ms.Bidding
 	sd.further = ms.Tongue != "" || ms.Patience != 0
 	sp := spiritDraft{named: ms.Omens.IsZero(), omens: variedFrom(ms.Omens), trials: newVaried[string](true),
 		enact: variedFrom(ms.Enact)}
@@ -70,6 +70,10 @@ func (sp spiritDraft) toSpirit(sd stepDraft, aspects, omens []string) *librarium
 	}
 	if !sp.named {
 		ms.Omens = omensObject(sp.omens.toMap(aspects))
+	}
+	if sd.bidding != nil {
+		ms.Bidding, ms.Enact = sd.bidding, librarium.AspectMap[string]{}
+		return ms
 	}
 	a := &librarium.SpiritAuspex{Scan: strings.TrimSpace(sp.scan), Trials: trialsMap(sp.trials, omens),
 		Exalted: sp.privileged && ms.Exalted}

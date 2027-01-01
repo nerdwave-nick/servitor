@@ -66,7 +66,7 @@ func TestSubjects_TheRunningPanelCountsSubjectsAndTheFallNamesTheOmens(t *testin
 		`the subject "loud" shows the omen "whispers"; "roaring" was commanded`,
 		`the omen commanded: "roaring" · the omen read before: "whispers" (mute)`,
 		"its last words:", "summoning roaring",
-		"REVERSIONS", "subject loud could not be undone", "subject boost could not be undone",
+		"REVERSIONS", "subject loud is undone", "subject boost could not be undone",
 		"subject theme is undone", "subject smt is undone", "observance veil is undone",
 		"The reversion faltered")
 	if got := h.readData("smt"); got != "on\n" {

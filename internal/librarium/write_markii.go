@@ -147,6 +147,13 @@ func (w *writer) machineSpirit(m *MachineSpirit) {
 		w.str("omens")
 		writeObject(w, m.Omens, w.str)
 	}
+	if m.Bidding != nil {
+		w.bidding(*m.Bidding)
+		if m.Patience != 0 {
+			w.field("patience", m.Patience.String())
+		}
+		return
+	}
 	if a := m.Auspex; a != nil {
 		w.str("auspex")
 		w.begin()
@@ -171,6 +178,13 @@ func (w *writer) machineSpirit(m *MachineSpirit) {
 		w.str("relics")
 		w.strings(m.Relics)
 	}
+}
+
+// bidding writes the lexmechanic bidden and the words that follow its name.
+func (w *writer) bidding(b Bidding) {
+	w.field("lexmechanic", b.Lexmechanic)
+	w.str("spirit")
+	w.strings(b.Spirit)
 }
 
 // references writes the observances a subject names under key, when
@@ -208,8 +222,12 @@ func (w *writer) speech(s Step, guards ...func()) {
 		for _, g := range guards {
 			g()
 		}
-		w.str("words")
-		w.plain(s.Command)
+		if s.Bidding != nil {
+			w.bidding(*s.Bidding)
+		} else {
+			w.str("words")
+			w.plain(s.Command)
+		}
 		u = s.Utterance
 	case *Litany:
 		w.field("designation", DesignationLitany)

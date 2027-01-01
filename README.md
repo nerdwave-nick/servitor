@@ -184,7 +184,7 @@ with its remarks set aside:
 | `inscriptions` | Named words carried by one invocation. Each may bear a `purpose`, be `mandatory`, and hold `decrees`: the word each aspect inscribes when none is given, always keyed by aspect (`{"*": "<word>"}` for one word for every aspect; an edict's decree is one plain word). |
 | `tongue` | The tongue of this rite's enact words, auspexes and observances, outranking the settings. |
 | `vox-cast` | Which tidings the desktop hears: `["success"]`, `["progress", "success"]`, or none. See [Vox-casts](#vox-casts). |
-| `subjects` | What the rite reads and sets, each by its `name`, set in the order written. Not empty. |
+| `subjects` | What the rite reads and sets, each by its `name`, set in the order written, save what sways another. Not empty. |
 | `observances` | Named words spoken around the subjects that change. |
 | `$schema` | Read by your editor, passed over by the servitor (see [The codex](#the-codex)). |
 
@@ -262,7 +262,7 @@ A **subject** is one thing a rite reads and sets. Every subject bears a
 | `sanctum` | `vessel`, `ward`, `glyph`, `closing-glyph`, `consecrate` | scripture | the aspect its marker names | rewriting its warded region and marker |
 | `transcription` | `vessel`, `seal`, `zeal` | scripture, or `null` (no vessel) | the vessel's scripture | writing or striking the vessel |
 | `tether` | `tether` (the bound name), `zeal` | an anchor, or `null` (unbound) | where the name leads | binding, rebinding or unbinding it |
-| `machine-spirit` | `auspex`, `enact`, `tongue`, `patience`, `relics` | words | its `auspex` | its `enact` words |
+| `machine-spirit` | `auspex`, `enact`, `tongue`, `patience`, `relics`; or `lexmechanic`, `spirit`, `patience` | words | its `auspex`, or its lexmechanic | its `enact` words, or its lexmechanic |
 
 Paths of vessels, tethers, anchors, scrolls and tomes expand a leading `~`
 and `$NAMES`, and a path not rooted at `/` is reckoned from the `rites/` hall.
@@ -428,6 +428,7 @@ that name them.
 | `name` | Required; unique among the observances, named as subjects are. |
 | `designation` | `incantation` (one line of `words` for the tongue) or `litany` (a whole `scroll`). |
 | `words` | An incantation's command, plain words that may hold placeholders. |
+| `lexmechanic`, `spirit` | In place of `words`: what a lexmechanic is bidden. See [Lexmechanics](#lexmechanics). |
 | `scroll`, `offerings` | A litany's scroll, and what is laid before it: each offering handed over exactly as written, never split, never interpreted by a tongue, its placeholders filled and a leading `~/` borne to the invoker's home. |
 | `tongue`, `patience` | As for a machine-spirit. |
 | `reversion` | Words spoken should the invocation fall after this observance was spoken. |
@@ -499,12 +500,18 @@ cogitator the tidings are shown in the cogitator itself.
 3. **The plan.** A subject is *unchanged* when it already bears the omen of
    the aspect invoked, and *changing* when it does not, or when it could not
    be read. **Nothing changing** is still a triumph: the data-slate and the
-   chronicle are written, and the success vox-cast still answers.
-4. **Performance**, the subjects in the order written. For each changing
+   chronicle are written, and the success vox-cast still answers. A subject
+   that a changing one **sways** is changing too, whatever it bears now (see
+   [Lexmechanics](#lexmechanics)).
+4. **Performance**, the subjects in the order written, save that one is set
+   only after those that sway it. For each changing
    subject: its introits not yet spoken, then the subject is set, then it is
    **proven**: read again, it must bear the omen commanded (a mute reading
    is a fall); then its recessionals, should it be their last changing
-   subject. Unchanged subjects speak nothing.
+   subject. Unchanged subjects speak nothing. Once all is set, every subject
+   is read once more: a rite triumphs only when **every** subject bears its
+   omen at the end, and one that another undid is a fall. A machine-spirit
+   that can no longer be read then was proven when it was set, and is no fall.
 5. **Restoration.** Should a setting, a proof or an observance fall,
    everything performed is undone in reverse order, the fallen one included:
    a sanctum, transcription or tether is restored exactly as it was found (a
@@ -512,14 +519,18 @@ cogitator the tidings are shown in the cogitator itself.
    anew to the omen read before, and proven again (one that could not be
    read is set to the omen of the former aspect, and with no former aspect
    it cannot be restored); an observance speaks its `reversion`. A failing
-   restoration does not halt the others. An interrupt from the terminal
+   restoration does not halt the others. Then every machine-spirit is read
+   once more, and whatever still differs from before the invocation is
+   restored. An interrupt from the terminal
    (Ctrl-C) or SIGTERM halts and reverts the invocation the same way; a
    hangup does not.
 6. **Verdict.** `triumph` (every change performed and proven), `reverted`
    (something fell and all was restored) or `faltered` (something fell and
    a restoration fell too; the rite then stands corrupted). The verdict and
    the omens read are kept on the rite's data-slate,
-   `$XDG_STATE_HOME/servitor/data-slates/<rite>.json`, and in the chronicle.
+   `$XDG_STATE_HOME/servitor/data-slates/<rite>.json` (`SERVITOR_STATE`, when
+   set, stands for `$XDG_STATE_HOME/servitor` here and everywhere), and in the
+   chronicle.
 
 Spoken at a terminal, the invocation is told in one report as it is
 performed: a header with the rite and its turning, a line for every subject
@@ -594,6 +605,66 @@ The death-mark tells how it ended, with or without `--binharic`:
 | 1 | was reverted: something fell and every change was restored |
 | 2 | was refused before anything was touched: the pre-flight forbade it, the rite or aspect is unknown, words strayed after an edict, a rune was malformed, or — for [exalted subjects and observances](#exalted-subjects-and-observances) — the sanction lapsed or was never laid, no intercessor answered, or the master's proof was dismissed |
 | 3 | faltered: something fell and a restoration fell too |
+
+### Lexmechanics
+
+A [lexmechanic](https://github.com/nerdwave-nick/lexmechanic) is a program
+that holds dominion over one thing and recites its own lexicon: the
+machine-spirits it knows, the facets that tell them apart, their omens and
+their incantations. Name one, and a machine-spirit needs no words to read or
+set it:
+
+```jsonc
+{
+  "name": "microphone",
+  "designation": "machine-spirit",
+  "lexmechanic": "quad-cortex",
+  "spirit": ["mute", "2B"],                 // the machine-spirit, then its facets
+  "omens": {"focus": "on", "*": "off"},
+}
+```
+
+An incantation, of an observance or an edict, bids one in place of `words`:
+
+```jsonc
+{"designation": "incantation", "lexmechanic": "quad-cortex", "spirit": ["preset", "next"]}
+{"designation": "incantation", "lexmechanic": "quad-cortex", "spirit": ["scene", "enact", "{{inscription.scene}}"]}
+```
+
+* **Enlistment.** Speak `<lexmechanic> lex enlist` once. It writes the lexicon
+  and the sigil of the binary to `lexmechanics/<name>.json` beside the
+  data-slates (`$SERVITOR_STATE`, else `$XDG_STATE_HOME/servitor`, else
+  `~/.local/state/servitor`). The Inquisition judges every scripture by that
+  lexicon: an unknown machine-spirit, facet, omen or incantation is heresy.
+* **The binary is proven** before it is awakened. Once it is no longer the one
+  enlisted, its subjects are mute and its invocations forbidden, until it
+  enlists anew. Do so after every renewal.
+* **No tongue is spoken.** Every word is handed over exactly as written, its
+  placeholders filled, so an inscription may hold blanks and quotation marks
+  without harm.
+* **Patience**: a scan may labour for 5s and a deed for the patience of the
+  settings, unless the subject writes its own `patience` for both.
+* **Sway.** One machine-spirit may change what another shows: recalling a
+  preset brings its own mutes. The lexicon tells which sway which, so the
+  order of your subjects does not matter: the preset is set first, then the
+  mute is read anew and set if it needs to be, even when it was right before.
+  What opens or closes the way to the others, such as a connection, is no
+  subject but an observance of theirs: an introit `["connection", "enact",
+  "active"]`, and a recessional `["connection", "enact", "paused"]` guarded by
+  `to`. An incantation of an
+  observance is spoken where it is written; should it undo a subject, the
+  rite falls.
+* **Consent.** Some deeds have a price, such as the loss of what was never
+  saved. The lexmechanic then changes nothing and asks; the invocation falls
+  with its question and is reverted. Undoing an invocation is consent in
+  itself: nobody is asked amid a reversion.
+* **A lexmechanic that cannot read its machine-spirit** leaves it untouched:
+  the invocation falls, telling what the lexmechanic lamented. A subject that
+  was mute is read once more when its turn comes, for one set before it may
+  have awakened the device.
+* **Never exalted.** A lexmechanic is awakened with its invoker's own authority.
+* The cogitator shows and keeps what is bidden when it amends a rite; a new
+  bidding is written by hand.
 
 ### Invoked by machines that do not wait
 

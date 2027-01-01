@@ -98,6 +98,26 @@ a mode held in the memory of a daemon, a unit that runs or rests. Its omens are 
 without `omens` they are the aspects' own names. One without an auspex cannot be read,
 so it is set on every invocation and never proven. Designation `machine-spirit`.
 
+**Lexmechanic**:
+A program apart from the servitor that holds dominion over one thing and recites its own
+lexicon: its machine-spirits, their facets and omens, and its incantations. A
+machine-spirit or incantation that names one is read, set or spoken by it. Key:
+`lexmechanic`. Its own tongue is defined at github.com/nerdwave-nick/lexmechanic.
+
+**Spirit**:
+The words that follow the name of a lexmechanic when it is bidden: one of its
+machine-spirits and the facets that tell it apart, or an incantation of it and what that
+is offered. Key: `spirit`.
+
+**Sway**:
+A machine-spirit of a lexmechanic sways another when setting it may change the omen the
+other shows, as a preset brings its own mutes. Told by the lexicon; what sways is set, and
+restored, before what is swayed.
+
+**Enlistment**:
+The lexicon of a lexmechanic and the sigil of its binary, as the lexmechanic itself wrote
+them for the servitor. A binary that no longer bears that sigil is never awakened.
+
 **Enact**:
 The words, per omen with `"*"`, that set a machine-spirit to the omen commanded; they
 hear it as `{{omen}}` and `SERVITOR_OMEN`. Key: `enact`.

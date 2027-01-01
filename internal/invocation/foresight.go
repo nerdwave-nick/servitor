@@ -30,6 +30,10 @@ type SubjectPlan struct {
 	Mute, Unread bool
 	Target       string // the omen commanded of a machine-spirit
 	Changing     bool
+	// Swayed names the changing subject that sways a machine-spirit read to
+	// show its omen already, which is therefore set nonetheless; "" when
+	// none does.
+	Swayed string
 	// Privileged tells that the auspex of a machine-spirit is privileged
 	// and was not heard: the exalted servitor alone speaks it, at
 	// invocation. Stale then tells that Read is the omen the data-slate
@@ -48,6 +52,9 @@ type Speech struct {
 	// Shebang is true for a litany whose scroll may be executed: it is
 	// recited by its own shebang rather than through the tongue.
 	Shebang bool
+	// Lexmechanic names the lexmechanic bidden in place of a tongue, which
+	// then speaks the reversion alone; "" when none is.
+	Lexmechanic string
 	// Words are the incantation's command, or the path of the litany's scroll.
 	Words string
 	// Offerings are a litany's offerings, exactly as they will be handed over.

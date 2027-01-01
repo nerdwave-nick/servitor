@@ -15,7 +15,7 @@ misspelt key never passes in silence.
 
 A rite is of one of two kinds. A rite of aspects declares its "aspects" and
 its "subjects": every thing of the machine it reads and sets, each by
-itself, in written order, and the "observances" spoken when they change. It
+itself, each in its turn, and the "observances" spoken when they change. It
 keeps no liturgy and no auspex of its own: each subject bears its own omens,
 and a machine-spirit its own auspex. An edict declares "edict": true in
 place of aspects, and keeps a "liturgy" of incantations and litanies,

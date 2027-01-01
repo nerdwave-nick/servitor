@@ -32,6 +32,9 @@ type examined struct {
 func (p *preflight) observances() map[string]performer {
 	ready := map[string]performer{}
 	for j, o := range p.rite.Observances {
+		if in, ok := o.Speech.(*librarium.Incantation); ok && in.Bidding != nil && !admits(o, p.opts.Aspect, p.opts.Former) {
+			continue // its words need only fit the lexicon where they are spoken
+		}
 		p.index, p.observance, p.exalted = j, o.Name, o.Exalted()
 		var step performer
 		switch s := o.Speech.(type) {
@@ -53,13 +56,19 @@ func (p *preflight) observances() map[string]performer {
 	return ready
 }
 
-// ordain sets the subjects examined in written order, and the observances
-// ready around those that change.
-func (inv *Invocation) ordain(subjects []examined, ready map[string]performer) {
+// ordain sets the subjects examined in order, and the observances ready
+// around those that change.
+func (inv *Invocation) ordain(order []int, subjects []examined, ready map[string]performer) {
+	inv.steps, inv.foresight = inv.ordained(order, subjects, ready)
+}
+
+// ordained are the steps and the foresight of the subjects set in order.
+func (inv *Invocation) ordained(order []int, subjects []examined, ready map[string]performer) (steps []performer,
+	foresight []Foresight) {
 	r, opts := inv.rite, inv.opts
 	last := map[string]int{} // of each recessional: the last changing subject naming it
-	for i, sub := range subjects {
-		if sub.step != nil {
+	for _, i := range order {
+		if subjects[i].step != nil {
 			for _, name := range r.Subjects[i].Recessional {
 				last[name] = i
 			}
@@ -73,28 +82,30 @@ func (inv *Invocation) ordain(subjects []examined, ready map[string]performer) {
 			return
 		}
 		spoken[name] = true
-		inv.steps = append(inv.steps, step)
-		inv.foresight = append(inv.foresight, step.foresee())
+		steps = append(steps, step)
+		foresight = append(foresight, step.foresee())
 	}
-	for i, sub := range subjects {
+	for _, i := range order {
+		sub := subjects[i]
 		if sub.step != nil {
 			for _, name := range r.Subjects[i].Introit {
 				speak(name)
 			}
 		}
 		if sub.foresight != nil {
-			inv.foresight = append(inv.foresight, *sub.foresight)
+			foresight = append(foresight, *sub.foresight)
 		}
 		if sub.step == nil {
 			continue
 		}
-		inv.steps = append(inv.steps, sub.step)
+		steps = append(steps, sub.step)
 		for _, name := range r.Subjects[i].Recessional {
 			if last[name] == i {
 				speak(name)
 			}
 		}
 	}
+	return steps, foresight
 }
 
 // admits reports whether the guards of o admit an invocation into aspect

@@ -16,13 +16,13 @@ const (
 // step that fell and every reversion.
 type Outcome struct {
 	Verdict Verdict
-	// Deeds are the steps attempted, in written order; the last is the
+	// Deeds are the steps attempted, in the order performed; the last is the
 	// fallen step when one fell.
 	Deeds      []Deed
 	Fell       *Fall       // nil when every step was performed
 	Reversions []Reversion // in the order performed: from the fallen step back to the first
 	// Changed names, for a rite of aspects alone, every
-	// subject set and proven, in written order: never nil for one, even
+	// subject set and proven, in the order set: never nil for one, even
 	// when nothing changed; nil for every other rite.
 	Changed []string
 	// Known are, for a rite of aspects alone, the omens its
