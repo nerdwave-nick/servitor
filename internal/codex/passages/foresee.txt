@@ -9,7 +9,8 @@ invocation would recite them.
 
 A rite of aspects cannot tell what it would do without reading its
 subjects, so its foresight awakens their auspexes, as an augury does, yet
-speaks no enact word. It tells each subject on a line of its own, in
+speaks no enact word; a lexmechanic is bidden only tell what it would do, and
+the consent it would ask for is told. It tells each subject on a line of its own, in
 the order they would be set in: a machine-spirit with the omen read and the omen commanded,
 "(mute)" when its auspex named no omen and "(no auspex)" when it has none,
 and whether it is unchanged or changing; beneath a changing one, the words

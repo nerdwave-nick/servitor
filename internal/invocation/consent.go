@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
 	"unicode"
 
 	"github.com/nerdwave-nick/servitor/internal/librarium"
@@ -37,24 +38,38 @@ type Interrogator func(ctx context.Context, questions []Question) (bool, error)
 type Consents struct {
 	all    bool // consented to everything beforehand
 	ask    Interrogator
-	agreed map[string]bool // by the words of the question
+	agreed map[plea]bool
 }
+
+// plea is one question as one asker asks it. The same words of another asker
+// may stand for another price, so they are another plea.
+type plea struct{ lexmechanic, asker, words string }
 
 // NewConsents readies the consents of one invocation: all tells that the
 // master consented to everything as they invoked it, and ask puts to them
 // what they did not; nil asks nobody.
 func NewConsents(all bool, ask Interrogator) *Consents {
-	return &Consents{all: all, ask: ask, agreed: map[string]bool{}}
+	return &Consents{all: all, ask: ask, agreed: map[plea]bool{}}
 }
 
-// put asks the master qs, and remembers what they consented to.
-func (c *Consents) put(ctx context.Context, qs []Question) error {
-	u := &Unconsented{Questions: qs}
+// put asks the master the pleas they did not consent to yet, each question
+// once with all who ask it, and remembers what they consented to.
+func (c *Consents) put(ctx context.Context, pleas []plea) error {
+	var open []plea
+	for _, p := range pleas {
+		if c == nil || !c.agreed[p] {
+			open = append(open, p)
+		}
+	}
+	if len(open) == 0 {
+		return nil
+	}
+	u := &Unconsented{Questions: merged(open)}
 	if c == nil || c.ask == nil {
 		u.Unasked = errors.New("nobody was there to ask")
 		return u
 	}
-	consented, err := c.ask(ctx, qs)
+	consented, err := c.ask(ctx, u.Questions)
 	switch {
 	case ctx.Err() != nil:
 		return errHalted
@@ -64,10 +79,24 @@ func (c *Consents) put(ctx context.Context, qs []Question) error {
 	case !consented:
 		return u
 	}
-	for _, q := range qs {
-		c.agreed[q.Words] = true
+	for _, p := range open {
+		c.agreed[p] = true
 	}
 	return nil
+}
+
+// merged are the questions of pleas, each once with all who ask it.
+func merged(pleas []plea) (qs []Question) {
+	for _, p := range pleas {
+		i := slices.IndexFunc(qs, func(q Question) bool { return q.Words == p.words })
+		if i < 0 {
+			qs, i = append(qs, Question{Words: p.words}), len(qs)
+		}
+		if !slices.Contains(qs[i].Askers, p.asker) {
+			qs[i].Askers = append(qs[i].Askers, p.asker)
+		}
+	}
+	return qs
 }
 
 // Unconsented is the lament of an invocation whose master withheld their
@@ -97,8 +126,8 @@ func (u *Unconsented) Unwrap() error { return u.Unasked }
 // consent, and foreseen; foreseen is nil when it cannot be foreseen.
 type order struct {
 	plain, consented, foreseen []string
-	// granted tells that it is spoken with consent: the scripture consents
-	// beforehand, the master consented to everything, or to its question.
+	// granted tells that it is spoken with consent at once: the scripture
+	// consents beforehand, or the master consented to everything.
 	granted bool
 }
 
@@ -122,41 +151,67 @@ const foreseeing = librarium.BiddenPatience
 
 // Questions foresees every command about to be bidden whose consent is not
 // given yet, and returns what the lexmechanics ask, each question once with
-// all who ask it. Nothing is changed. A command that cannot be foreseen now
-// asks when its turn comes, if at all.
-func (inv *Invocation) Questions(ctx context.Context) []Question {
-	qs, _ := inv.questions(ctx)
-	return qs
+// all who ask it, and of each that could not be foreseen why. Nothing is
+// changed. A command that cannot be foreseen now asks when its turn comes, if
+// at all.
+func (inv *Invocation) Questions(ctx context.Context) (qs []Question, unforeseen []string) {
+	pleas, unforeseen := inv.pleas(ctx)
+	return merged(pleas), unforeseen
 }
 
-func (inv *Invocation) questions(ctx context.Context) (qs []Question, of map[*order]string) {
-	of = map[*order]string{}
-	for _, step := range inv.steps {
+// pleas foresees the commands together, so that the slowest alone is waited
+// for.
+func (inv *Invocation) pleas(ctx context.Context) (pleas []plea, unforeseen []string) {
+	type foreseen struct {
+		plea plea
+		why  string
+	}
+	told := make([]foreseen, len(inv.steps))
+	var wg sync.WaitGroup
+	for i, step := range inv.steps {
 		a, ok := unwrapped[asker](step)
 		if !ok {
 			continue
 		}
 		b, v := a.petition()
-		if b == nil || b.order.granted || b.order.foreseen == nil || b.Proven() != nil {
+		if b == nil || b.order.granted || b.order.foreseen == nil {
 			continue
 		}
 		v.argv, v.patience = b.order.foreseen, min(v.patience, foreseeing)
-		_, question, mark, _ := b.awaken(ctx, v)
-		if mark != markNeedsConsent {
-			continue
-		}
-		of[&b.order] = question
-		if inv.opts.Consents != nil && inv.opts.Consents.agreed[question] {
-			continue
-		}
 		name := asking(step.verse())
-		if i := slices.IndexFunc(qs, func(q Question) bool { return q.Words == question }); i >= 0 {
-			qs[i].Askers = append(qs[i].Askers, name)
-			continue
-		}
-		qs = append(qs, Question{Words: question, Askers: []string{name}})
+		wg.Go(func() {
+			if err := b.Proven(); err != nil {
+				told[i].why = name + ": " + err.Error()
+				return
+			}
+			said, answer, mark, err := b.awaken(ctx, v)
+			switch {
+			case mark == markNeedsConsent:
+				told[i].plea = plea{b.name, name, answer}
+			case err != nil:
+				if last := plain(lastLine(said)); last != "" {
+					told[i].why = name + ": " + last
+				} else {
+					told[i].why = name + ": " + err.Error()
+				}
+			}
+		})
 	}
-	return qs, of
+	wg.Wait()
+	for _, t := range told {
+		if t.plea.words != "" {
+			pleas = append(pleas, t.plea)
+		}
+		if t.why != "" {
+			unforeseen = append(unforeseen, t.why)
+		}
+	}
+	return pleas, unforeseen
+}
+
+func lastLine(said string) string {
+	said = strings.TrimSpace(said)
+	return said[strings.LastIndex(said, "\n")+1:]
 }
 
 // asking names who asks: the subject, the observance, or the verse.
@@ -171,19 +226,27 @@ func asking(v Verse) string {
 }
 
 // Consent asks the master, before anything is touched, for the consents the
-// invocation will need, and grants them to what asked. The error is
-// *Unconsented when they are withheld.
+// invocation will need, and remembers them: what asked still asks at its turn,
+// and is then answered without asking them again, unless it asks for something
+// else by then. The error is *Unconsented when they are withheld.
 func (inv *Invocation) Consent(ctx context.Context) error {
-	qs, of := inv.questions(ctx)
-	if len(qs) > 0 {
-		if err := inv.opts.Consents.put(ctx, qs); err != nil {
-			return err
+	pleas, _ := inv.pleas(ctx)
+	if ctx.Err() != nil && len(inv.steps) > 0 && inv.foresees() {
+		return errHalted
+	}
+	return inv.opts.Consents.put(ctx, pleas)
+}
+
+// foresees reports whether anything was to be foreseen.
+func (inv *Invocation) foresees() bool {
+	return slices.ContainsFunc(inv.steps, func(step performer) bool {
+		a, ok := unwrapped[asker](step)
+		if !ok {
+			return false
 		}
-	}
-	for o := range of {
-		o.granted = true
-	}
-	return nil
+		b, _ := a.petition()
+		return b != nil && !b.order.granted && b.order.foreseen != nil
+	})
 }
 
 // unwrapped finds the T within step.
@@ -205,8 +268,9 @@ func unwrapped[T any](step performer) (T, bool) {
 // read as a command of its own: another program wrote them.
 func plain(words string) string {
 	return strings.Join(strings.Fields(strings.Map(func(r rune) rune {
-		if unicode.IsControl(r) || unicode.Is(unicode.Cf, r) {
-			return ' '
+		switch {
+		case unicode.IsControl(r), unicode.Is(unicode.Cf, r), strings.ContainsRune("\u115f\u1160\u2800\u3164\uffa0", r):
+			return ' ' // the last look like nothing, yet are letters or signs
 		}
 		return r
 	}, words)), " ")
@@ -219,7 +283,9 @@ func (b *bidden) awaken(ctx context.Context, v voice) (said, answer string, mark
 	var heard echo
 	said, err = Utter(ctx, Utterance{Argv: v.argv, Dir: v.dir, Env: v.env, Patience: v.patience, Answer: &heard})
 	answer, _, _ = strings.Cut(strings.TrimSpace(string(heard.b)), "\n")
-	answer = plain(answer)
+	if answer = plain(answer); answer == "" {
+		answer = "It told not what for."
+	}
 	var dm *DeathMark
 	switch {
 	case err == nil:

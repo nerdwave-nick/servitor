@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/nerdwave-nick/servitor/internal/invocation"
 )
@@ -69,7 +70,7 @@ func TestConsent_IsAskedBeforeAnythingIsTouched(t *testing.T) {
 	}
 }
 
-// Only what asked is bidden with consent.
+// Only what asked is bidden with consent, and only once it asks.
 func TestConsent_ReachesOnlyWhatAsked(t *testing.T) {
 	fx, rig := enlisted(t)
 	fx.rite("show", recalls(""))
@@ -160,6 +161,88 @@ func TestConsent_NobodyAnsweredIsNoConsent(t *testing.T) {
 	}
 	if got := enacts(rig); got != nil {
 		t.Errorf("bidden %q", got)
+	}
+}
+
+// What asks for more than was consented to, when its turn comes, is asked
+// anew: the price named before was another.
+func TestConsent_AnotherPriceIsAnotherQuestion(t *testing.T) {
+	for _, second := range []bool{true, false} {
+		fx, rig := enlisted(t)
+		fx.rite("advance", `{"pattern": "Mark II", "edict": true, "liturgy": [
+		  {"designation": "incantation", "lexmechanic": "rig", "spirit": ["preset", "next"]},
+		  {"designation": "incantation", "words": "echo an hour of work > `+rig.Hall+`/unsaved"},
+		  {"designation": "incantation", "lexmechanic": "rig", "spirit": ["preset", "next"]}]}`)
+		rig.Set("unsaved", "one mute")
+		var asked []string
+		res, err := fx.servitor().Invoke(context.Background(), Petition{Rite: "advance", Interrogate: func(_ context.Context, qs []invocation.Question) (bool, error) {
+			asked = append(asked, qs[0].Words)
+			return len(asked) == 1 || second, nil
+		}})
+		if err != nil || !slices.Equal(asked, []string{"one mute", "an hour of work"}) {
+			t.Fatalf("asked %q, %v", asked, err)
+		}
+		if want := map[bool]invocation.Verdict{true: invocation.Triumph, false: invocation.Reverted}[second]; res.Outcome.Verdict != want {
+			t.Errorf("second %v: %+v", second, res.Outcome)
+		}
+	}
+}
+
+// The same words of another asker may stand for another price.
+func TestConsent_TheSameWordsOfAnotherAreAskedAnew(t *testing.T) {
+	fx, rig := enlisted(t)
+	fx.rite("advance", `{"pattern": "Mark II", "edict": true, "liturgy": [
+	  {"designation": "incantation", "lexmechanic": "rig", "spirit": ["preset", "next"]},
+	  {"designation": "incantation", "lexmechanic": "rig", "spirit": ["preset", "enact", "7"]}]}`)
+	rig.Set("unsaved", "")
+	m := &master{consents: true}
+	// Both are foreseen to ask, so both are named at once, and neither again.
+	if _, err := asking(fx, "advance", m, Petition{}); err != nil || len(m.asked) != 1 || len(m.asked[0][0].Askers) != 2 {
+		t.Errorf("asked %+v, %v", m.asked, err)
+	}
+	fx, rig = enlisted(t)
+	fx.rite("advance", `{"pattern": "Mark II", "edict": true, "liturgy": [
+	  {"designation": "incantation", "lexmechanic": "rig", "spirit": ["preset", "next"]},
+	  {"designation": "incantation", "words": "touch `+rig.Hall+`/unsaved; rm -f `+rig.Hall+`/calm"},
+	  {"designation": "incantation", "lexmechanic": "rig", "spirit": ["pulse", "enact", "ERASE"]}]}`)
+	rig.Set("unsaved", "")
+	rig.Set("calm", "")
+	m = &master{consents: true}
+	if _, err := asking(fx, "advance", m, Petition{}); err != nil || len(m.asked) != 2 || !slices.Equal(m.asked[1][0].Askers, []string{"verse 3"}) {
+		t.Errorf("asked %+v, %v", m.asked, err)
+	}
+}
+
+// Halted while it is foreseen, nothing goes on: no proof is asked, and
+// nothing is chronicled.
+func TestConsent_AHaltWhileForeseeingIsARefusal(t *testing.T) {
+	fx, rig := enlisted(t)
+	fx.rite("advance", `{"pattern": "Mark II", "edict": true, "liturgy": [
+	  {"designation": "incantation", "lexmechanic": "rig", "spirit": ["preset", "next"]}]}`)
+	rig.Set("slow", "")
+	ctx, halt := context.WithTimeout(context.Background(), 150*time.Millisecond)
+	defer halt()
+	commenced := false
+	res, err := fx.servitor().Invoke(ctx, Petition{Rite: "advance", Commence: func(Result) { commenced = true }})
+	if err == nil || res.Outcome != nil || commenced || len(fx.chronicled()) != 0 {
+		t.Errorf("%+v, %v, commenced %v", res.Outcome, err, commenced)
+	}
+}
+
+// What cannot be foreseen is told, and the slowest alone is waited for.
+func TestConsent_ForesightTellsWhatItCouldNotForesee(t *testing.T) {
+	fx, rig := enlisted(t)
+	verse := `{"designation": "incantation", "lexmechanic": "rig", "spirit": ["preset", "next"]}`
+	fx.rite("advance", `{"pattern": "Mark II", "edict": true, "liturgy": [`+strings.Join([]string{verse, verse, verse, verse}, ",")+`]}`)
+	rig.Set("slow", "")
+	rig.Set("lost", "")
+	start := time.Now()
+	res, err := asking(fx, "advance", &master{}, Petition{Foresee: true})
+	if err != nil || len(res.Unforeseen) != 4 || res.Unforeseen[0] != "verse 1: rig: the preset is lost" {
+		t.Errorf("%q, %v", res.Unforeseen, err)
+	}
+	if took := time.Since(start); took > 1600*time.Millisecond {
+		t.Errorf("four foresights of 0.5s took %v", took)
 	}
 }
 

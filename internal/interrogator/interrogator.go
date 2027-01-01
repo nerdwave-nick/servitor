@@ -60,7 +60,14 @@ func terminal() (io.ReadWriteCloser, error) {
 		return nil, errUnattended
 	}
 	fd := int(f.Fd())
-	if group, err := unix.IoctlGetInt(fd, unix.TIOCGPGRP); err != nil || group != unix.Getpgrp() {
+	group, err := unix.IoctlGetInt(fd, unix.TIOCGPGRP)
+	if err != nil || group != unix.Getpgrp() {
+		_ = f.Close()
+		return nil, errUnattended
+	}
+	// Another program holds a terminal that gives no lines, such as an editor
+	// that awakened the servitor: enter would never end the answer there.
+	if modes, err := unix.IoctlGetTermios(fd, unix.TCGETS); err != nil || modes.Lflag&unix.ICANON == 0 {
 		_ = f.Close()
 		return nil, errUnattended
 	}
@@ -107,7 +114,11 @@ func ask(ctx context.Context, tty io.ReadWriter, deed string, qs []invocation.Qu
 	}
 	answer := make(chan string, 1)
 	go func() {
-		line, _ := bufio.NewReader(tty).ReadString('\n')
+		line, err := bufio.NewReader(tty).ReadString('\n')
+		if err != nil { // the terminal is gone, or the line was never ended
+			line = ""
+			_, _ = io.WriteString(tty, "\n")
+		}
 		answer <- line
 	}()
 	select {
@@ -122,6 +133,12 @@ func ask(ctx context.Context, tty io.ReadWriter, deed string, qs []invocation.Qu
 		return false, ctx.Err()
 	}
 }
+
+// noColumn is a column no row has. logis chooses the row that matches what is
+// typed best, and words meant for another window would soon match the question
+// and choose its consent: matched against nothing, typing chooses no row at
+// all, and only the arrows do.
+const noColumn = "9"
 
 // The rows of a window of logis. Refusal stands first and is the one chosen
 // when it opens, so that a stray Return changes nothing; every row but
@@ -150,7 +167,7 @@ func (w World) logis(ctx context.Context, deed string, qs []invocation.Question)
 	}
 	bounded, cancel := context.WithTimeout(ctx, w.Patience)
 	defer cancel()
-	cmd := exec.CommandContext(bounded, path, "--dmenu", "--index", "--only-match", "--lines="+strconv.Itoa(min(len(rows), 12)),
+	cmd := exec.CommandContext(bounded, path, "--dmenu", "--index", "--only-match", "--match-nth="+noColumn, "--lines="+strconv.Itoa(min(len(rows), 12)),
 		"--width="+strconv.Itoa(rowWidth+16), "--prompt="+capital(deed)+": ", "--placeholder=do you consent?")
 	cmd.Stdin = strings.NewReader(strings.Join(rows, "\n") + "\n")
 	var out, lament bytes.Buffer

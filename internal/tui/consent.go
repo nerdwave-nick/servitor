@@ -3,6 +3,8 @@ package tui
 import (
 	"context"
 	"errors"
+	"fmt"
+	"slices"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -19,7 +21,8 @@ type consentMsg struct {
 
 // interrogate asks by a dialog of the cogitator, whatever interrogator the
 // settings name: the master is there.
-func (m *model) interrogate() invocation.Interrogator {
+// A hangup ends the wait: nobody is left to answer, and the rite is held.
+func (m *model) interrogate(hungUp <-chan struct{}) invocation.Interrogator {
 	send, gone := m.send, m.gone
 	return func(ctx context.Context, qs []invocation.Question) (bool, error) {
 		answer := make(chan bool, 1)
@@ -29,6 +32,8 @@ func (m *model) interrogate() invocation.Interrogator {
 			return consented, nil
 		case <-ctx.Done():
 			return false, ctx.Err()
+		case <-hungUp:
+			return false, errors.New("its terminal hung up")
 		case <-gone:
 			return false, errors.New("the cogitator ended before it was answered")
 		}
@@ -40,6 +45,8 @@ func (m *model) interrogate() invocation.Interrogator {
 type consentScreen struct {
 	consentMsg
 	running *runningScreen
+	offset  int
+	read    bool // the last of it was shown, in a viewscreen large enough
 }
 
 func (s *consentScreen) fullscreen() bool { return false }
@@ -52,7 +59,16 @@ func (s *consentScreen) update(m *model, msg tea.Msg) (screen, tea.Cmd) {
 	}
 	switch k.String() {
 	case "y":
+		if !s.read {
+			return s, m.notify(toastErr, "Read all that is asked first: scroll down, or enlarge the viewscreen.")
+		}
 		s.answer <- true
+	case "down", "j":
+		s.offset++
+		return s, nil
+	case "up", "k":
+		s.offset = max(0, s.offset-1)
+		return s, nil
 	case "n", "esc", "q":
 		s.answer <- false
 	case "ctrl+c":
@@ -65,18 +81,27 @@ func (s *consentScreen) update(m *model, msg tea.Msg) (screen, tea.Cmd) {
 
 func (s *consentScreen) view(m *model) string {
 	t, w := m.t, min(90, m.width-8)
-	b := []string{t.text.Render("The "+riteNoun(s.running.edict)+" ") + t.accent.Bold(true).Render(s.running.rite) +
+	head := []string{t.text.Render("The "+riteNoun(s.running.edict)+" ") + t.accent.Bold(true).Render(s.running.rite) +
 		t.text.Render(" awaits your consent:"), ""}
+	var b []string
 	for _, q := range s.questions {
 		for _, line := range wrap([]string{q.Words}, w-2) {
 			b = append(b, "  "+t.warn.Render(line))
 		}
 		b = append(b, "  "+t.dim.Render("asked by "+strings.Join(q.Askers, ", ")))
 	}
-	b = append(b, "", t.dim.Render("Press y to consent, n or esc to refuse."))
-	return t.modal("Consent", strings.Join(b, "\n"), m.width-4)
+	room := max(2, m.height-12)
+	s.offset = min(s.offset, max(0, len(b)-room))
+	end := min(len(b), s.offset+room)
+	s.read = s.read || end == len(b) && m.legible()
+	shown := slices.Clone(b[s.offset:end])
+	if len(b) > room {
+		shown = append(shown, t.dim.Render(fmt.Sprintf("  %d–%d / %d", s.offset+1, end, len(b))))
+	}
+	shown = append(append(head, shown...), "", t.dim.Render("Press y to consent, n or esc to refuse."))
+	return t.modal("Consent", strings.Join(shown, "\n"), m.width-4)
 }
 
 func (s *consentScreen) hints(m *model) [][2]string {
-	return [][2]string{{"y", "consent"}, {"n", "refuse"}, {"ctrl+c", "halt the " + riteNoun(s.running.edict)}}
+	return [][2]string{{"y", "consent"}, {"n", "refuse"}, {"j/k", "scroll"}, {"ctrl+c", "halt the " + riteNoun(s.running.edict)}}
 }
