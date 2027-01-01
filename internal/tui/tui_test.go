@@ -81,6 +81,7 @@ func (h *harness) renew(runes librarium.Runes) {
 		h.m.forsake()
 	}
 	h.m = newModel(h.dir, runes)
+	h.m.glance = 0
 	h.m.send = func(msg tea.Msg) {
 		switch msg.(type) {
 		case settledMsg, attendedMsg:
@@ -230,6 +231,12 @@ func (h *harness) keys(keys ...string) {
 	h.t.Helper()
 	for _, k := range keys {
 		h.send(keyMsg(k))
+		for !h.hasty {
+			if _, waits := h.m.screen.(*foreseeingScreen); !waits {
+				break
+			}
+			h.next()
+		}
 	}
 }
 

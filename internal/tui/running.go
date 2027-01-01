@@ -122,9 +122,10 @@ func heedHangup() (heard func() bool, came <-chan struct{}) {
 	if signal.Ignored(syscall.SIGHUP) {
 		return func() bool { return false }, hung
 	}
-	c, done := make(chan os.Signal, 1), make(chan struct{})
+	c, done, ended := make(chan os.Signal, 1), make(chan struct{}), make(chan struct{})
 	signal.Notify(c, syscall.SIGHUP)
 	go func() {
+		defer close(ended)
 		select {
 		case <-c:
 			close(hung)
@@ -134,6 +135,7 @@ func heedHangup() (heard func() bool, came <-chan struct{}) {
 	return func() bool {
 		signal.Stop(c)
 		close(done)
+		<-ended
 		select {
 		case <-hung:
 			return true

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -46,8 +47,15 @@ type consentScreen struct {
 	consentMsg
 	running *runningScreen
 	offset  int
-	read    bool // the last of it was shown, in a viewscreen large enough
+	// read is when the last of it was first shown, in a viewscreen large
+	// enough; zero until then.
+	read time.Time
 }
+
+// glance is how long all that is asked must have been shown before a key
+// consents: one pressed just before the question rose was meant for another
+// screen, and the viewscreen is painted a little after it is drawn.
+const glance = 500 * time.Millisecond
 
 func (s *consentScreen) fullscreen() bool { return false }
 
@@ -59,8 +67,11 @@ func (s *consentScreen) update(m *model, msg tea.Msg) (screen, tea.Cmd) {
 	}
 	switch k.String() {
 	case "y":
-		if !s.read {
+		if s.read.IsZero() {
 			return s, m.notify(toastErr, "Read all that is asked first: scroll down, or enlarge the viewscreen.")
+		}
+		if time.Since(s.read) < m.glance {
+			return s, nil
 		}
 		s.answer <- true
 	case "down", "j":
@@ -88,12 +99,16 @@ func (s *consentScreen) view(m *model) string {
 		for _, line := range wrap([]string{q.Words}, w-2) {
 			b = append(b, "  "+t.warn.Render(line))
 		}
-		b = append(b, "  "+t.dim.Render("asked by "+strings.Join(q.Askers, ", ")))
+		for _, line := range wrap([]string{"asked by " + strings.Join(q.Askers, ", ")}, w-2) {
+			b = append(b, "  "+t.dim.Render(line))
+		}
 	}
 	room := max(2, m.height-12)
 	s.offset = min(s.offset, max(0, len(b)-room))
 	end := min(len(b), s.offset+room)
-	s.read = s.read || end == len(b) && m.legible()
+	if s.read.IsZero() && end == len(b) && m.legible() {
+		s.read = time.Now()
+	}
 	shown := slices.Clone(b[s.offset:end])
 	if len(b) > room {
 		shown = append(shown, t.dim.Render(fmt.Sprintf("  %d–%d / %d", s.offset+1, end, len(b))))
