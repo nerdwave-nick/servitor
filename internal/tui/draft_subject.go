@@ -26,13 +26,16 @@ type subjectDraft struct {
 // subjectDesignations are the designations of the subjects the wizard
 // writes, as the kinds of step that write them, in the order of the codex.
 var subjectDesignations = []librarium.Kind{librarium.KindSanctum, librarium.KindTranscription, librarium.KindTether,
-	kindMachineSpirit}
+	kindMachineSpirit, kindLexmechanic}
 
 // kindKey names the kind k as the scripture does: its step key, or the
 // designation machine-spirit.
 func kindKey(k librarium.Kind) string {
-	if k == kindMachineSpirit {
+	switch k {
+	case kindMachineSpirit:
 		return librarium.DesignationMachineSpirit
+	case kindLexmechanic:
+		return "lexmechanic"
 	}
 	return k.Key()
 }

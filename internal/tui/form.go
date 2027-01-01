@@ -15,6 +15,7 @@ const (
 	fieldArea
 	fieldToggle
 	fieldChoice
+	fieldSuggest
 )
 
 // field is one input of a form.
@@ -28,7 +29,35 @@ type field struct {
 	pick             int      // the chosen one
 	validate         func(string) error
 	err              string
+	note             string  // told beneath the field, focused or not
+	offers           []offer // the words a suggest field offers
+	at               int     // the chosen one among those that match
+	walked           bool    // it was walked to, and not only found
+	was              string  // what the field held when it was shown
+	heeded           bool    // an amendment of it was kept since
+	unfit            string  // why what it held does not fit, told until it is amended
+	exacting         bool    // only an offer that begins with what is typed is found by typing
+	loose            bool    // more words may be known than are offered
+	vouched          string  // a word no offer spells, kept as typed
+	taken            bool    // what is written is an offer, and was not amended since
+	optional         bool    // left empty, it stays so
+	free             bool    // what is typed stands, unless an offer is walked to
 }
+
+// succeed takes the place of before, the same field of a page drawn anew, and
+// remembers that its master amended it.
+func (f *field) succeed(before *field) {
+	if before == nil || before.kind != f.kind || before.value() != f.value() {
+		return
+	}
+	f.heeded, f.vouched, f.err = before.heeded, before.vouched, before.err
+	if before.amended() {
+		f.was = before.was
+	}
+}
+
+// amended reports whether the field was amended since it was shown.
+func (f *field) amended() bool { return f.value() != f.was }
 
 func (f *field) value() string {
 	switch f.kind {
@@ -70,7 +99,7 @@ func (f *form) addText(key, label, value, placeholder, hint string, validate fun
 	in.SetStyles(f.t.inputStyles())
 	in.Placeholder = placeholder
 	in.SetValue(value)
-	f.fields = append(f.fields, &field{key: key, label: label, hint: hint, kind: fieldText, input: in, validate: validate})
+	f.fields = append(f.fields, &field{key: key, label: label, hint: hint, kind: fieldText, input: in, validate: validate, was: in.Value()})
 	return f
 }
 
@@ -81,7 +110,7 @@ func (f *form) addArea(key, label, value, hint string) *form {
 	ta.ShowLineNumbers = false
 	ta.SetHeight(min(max(3, strings.Count(value, "\n")+2), 8))
 	ta.SetValue(value)
-	f.fields = append(f.fields, &field{key: key, label: label, hint: hint, kind: fieldArea, area: ta})
+	f.fields = append(f.fields, &field{key: key, label: label, hint: hint, kind: fieldArea, area: ta, was: ta.Value()})
 	return f
 }
 
@@ -111,31 +140,35 @@ func (f *form) setPlaceholder(key, placeholder string) {
 	}
 }
 
-// get returns the value of the field with key.
-func (f *form) get(key string) string {
+// field is the field with key, nil when the form bears none.
+func (f *form) field(key string) *field {
+	if f == nil {
+		return nil
+	}
 	for _, fl := range f.fields {
 		if fl.key == key {
-			return fl.value()
+			return fl
 		}
+	}
+	return nil
+}
+
+// get returns the value of the field with key.
+func (f *form) get(key string) string {
+	if fl := f.field(key); fl != nil {
+		return fl.value()
 	}
 	return ""
 }
 
 // has reports whether the form bears a field with key.
-func (f *form) has(key string) bool {
-	for _, fl := range f.fields {
-		if fl.key == key {
-			return true
-		}
-	}
-	return false
-}
+func (f *form) has(key string) bool { return f.field(key) != nil }
 
 func (f *form) setWidth(w int) {
 	f.width = w
 	for _, fl := range f.fields {
 		switch fl.kind {
-		case fieldText:
+		case fieldText, fieldSuggest:
 			fl.input.SetWidth(max(10, w-4))
 		case fieldArea:
 			fl.area.SetWidth(max(10, w-2))
@@ -157,7 +190,7 @@ func (f *form) setFocus(i int) tea.Cmd {
 		fl.area.Blur()
 		if j == f.focus {
 			switch fl.kind {
-			case fieldText:
+			case fieldText, fieldSuggest:
 				cmd = fl.input.Focus()
 			case fieldArea:
 				cmd = fl.area.Focus()
@@ -175,6 +208,10 @@ func (f *form) validateField(fl *field) bool {
 			fl.err = err.Error()
 			return false
 		}
+	}
+	if err := fl.doubt(); err != nil {
+		fl.err = err.Error()
+		return false
 	}
 	return true
 }
@@ -200,10 +237,16 @@ func (f *form) validateAll() bool {
 }
 
 func (f *form) submit() (formResult, tea.Cmd) {
-	if f.validateAll() {
-		return formSubmit, nil
+	if !f.validateAll() {
+		return formContinue, nil
 	}
-	return formContinue, nil
+	for i, fl := range f.fields {
+		if err := fl.doubt(); err != nil {
+			fl.err = err.Error()
+			return formContinue, f.setFocus(i)
+		}
+	}
+	return formSubmit, nil
 }
 
 // update handles navigation keys and forwards everything else to the
@@ -218,20 +261,32 @@ func (f *form) update(msg tea.Msg) (formResult, tea.Cmd) {
 		case "esc":
 			return formCancel, nil
 		case "ctrl+s":
+			cur.leave("ctrl+s")
 			return f.submit()
 		case "tab":
+			cur.leave("tab")
 			return formContinue, f.setFocus(f.focus + 1)
 		case "shift+tab":
+			cur.leave("shift+tab")
 			return formContinue, f.setFocus(f.focus - 1)
 		case "down":
+			if cur.kind == fieldSuggest {
+				cur.walk(1)
+				return formContinue, nil
+			}
 			if cur.kind != fieldArea {
 				return formContinue, f.setFocus(f.focus + 1)
 			}
 		case "up":
+			if cur.kind == fieldSuggest {
+				cur.walk(-1)
+				return formContinue, nil
+			}
 			if cur.kind != fieldArea {
 				return formContinue, f.setFocus(f.focus - 1)
 			}
 		case "enter":
+			cur.leave("enter")
 			if cur.kind != fieldArea {
 				if f.focus == len(f.fields)-1 {
 					return f.submit()
@@ -250,13 +305,14 @@ func (f *form) update(msg tea.Msg) (formResult, tea.Cmd) {
 	before := cur.value()
 	var cmd tea.Cmd
 	switch cur.kind {
-	case fieldText:
+	case fieldText, fieldSuggest:
 		cur.input, cmd = cur.input.Update(msg)
 	case fieldArea:
 		cur.area, cmd = cur.area.Update(msg)
 	}
 	if cur.value() != before {
 		cur.err = "" // the lament fades once the field is amended
+		cur.typed()
 	}
 	return formContinue, cmd
 }

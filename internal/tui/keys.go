@@ -17,8 +17,7 @@ type binding struct {
 }
 
 var overviewBindings = []binding{
-	{"↑/k ↓/j", "choose a rite", false},
-	{"g G", "first / last rite", false},
+	{"↑/k ↓/j g G", "choose a rite; the first, the last", false},
 	{"enter", "invoke", true},
 	{"space", "cycle aspect", true},
 	{"n", "consecrate", true},
@@ -30,6 +29,7 @@ var overviewBindings = []binding{
 	{"i", "inquisition", false},
 	{"O", "words of the last invocation", false},
 	{"h", "read the chronicle", false},
+	{"L", "lexmechanics: what they know and show, and enlisting", false},
 	{"/", "filter", false},
 	{"r", "reload the Librarium", false},
 	{"?", "expound the codex", true},
@@ -94,7 +94,7 @@ func helpText(m *model) string {
 		if alt, ok := edictBindings[bd.keys]; ok {
 			text += "; an edict: " + alt + ", once confirmed"
 		}
-		b.WriteString(m.t.key.Render(padRight(bd.keys, 9)) + " " + m.t.text.Render(text) + "\n")
+		b.WriteString(m.t.key.Render(padRight(bd.keys, 11)) + " " + m.t.text.Render(text) + "\n")
 	}
 	b.WriteString("\n" + m.t.dim.Render("In forms: tab/↑↓ move between fields · enter next · ctrl+s seal · esc go back"))
 	b.WriteString("\n" + m.t.dim.Render("In the liturgy of the wizard: a add a step · J/K reorder · tab onward to the seal"))

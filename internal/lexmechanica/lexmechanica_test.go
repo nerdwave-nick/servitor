@@ -73,7 +73,7 @@ func TestTheWordsThatBidALexmechanic(t *testing.T) {
 		"beyond the bounds":    {enact([]string{"level"}, "2", lexmechanica.Plainly), "lies beyond its bounds (from -1 to 1)"},
 		"between the steps":    {enact([]string{"preset"}, "1.5", lexmechanica.Plainly), "no whole number of steps of 1 from 0"},
 		"read only":            {enact([]string{"dirty"}, "no", lexmechanica.Plainly), "can only be read, never set"},
-		"no incantation named": {speak("preset"), `yet no incantation of it (it knows "next", "enact")`},
+		"no incantation named": {speak("preset"), `yet no incantation of it (it knows "next", "skip", "mark", "enact")`},
 		"unknown incantation":  {speak("preset", "last"), `knows no incantation "last"`},
 		"too many words":       {speak("preset", "next", "2"), "takes at most 0 words after its name, yet 1 are written"},
 		"scan as incantation":  {speak("scene", "scan"), `knows no incantation "scan"`},

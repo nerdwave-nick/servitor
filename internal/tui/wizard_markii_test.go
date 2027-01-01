@@ -227,8 +227,9 @@ func TestWizard_ConsecrateAnEdictOfMarkII(t *testing.T) {
 
 	h.keys("a")
 	h.mustShow("1 » incantation", "2 ≡ litany")
-	h.mustNotShow("3 ✉", "sanctum")
-	h.keys("3") // no third kind for an edict of Mark II
+	h.mustShow("3 ✣ lexmechanic")
+	h.mustNotShow("✉", "sanctum")
+	h.keys("4") // no fourth kind for an edict of Mark II
 	h.keys("1", "tab", "space", "ctrl+s")
 	h.mustShow("Tongue", "Patience")
 	h.keys("tab")

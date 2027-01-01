@@ -65,6 +65,9 @@ func TestWizard_ExaltationIsOfferedToEveryVerseAndSubject(t *testing.T) {
 			}
 			h.keys("ctrl+s")
 			for i, k := range kinds {
+				if k == kindLexmechanic {
+					continue // a lexmechanic is never exalted
+				}
 				h.keys("a", string(rune('1'+i)))
 				h.mustShow(kindGlyph(k)+" "+kindKey(k), noun)
 				h.mustNotShow("Relics, one per line")

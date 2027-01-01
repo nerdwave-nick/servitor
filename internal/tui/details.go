@@ -179,6 +179,8 @@ func kindGlyph(k librarium.Kind) string {
 		return "»"
 	case librarium.KindLitany:
 		return "≡"
+	case kindLexmechanic:
+		return "✣"
 	case kindMachineSpirit:
 		return designationGlyph(librarium.DesignationMachineSpirit)
 	}

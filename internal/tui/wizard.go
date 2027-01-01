@@ -34,6 +34,7 @@ const (
 	pageEnact                // the enact words of a machine-spirit, a row for each omen
 	pageRites                // the observances a subject names as introit or recessional
 	pageGuards               // the aspects an observance is spoken into and out of
+	pageBidding              // what a lexmechanic is bidden
 )
 
 // wizard is the guided, full-screen flow for consecrating, amending and
@@ -54,6 +55,8 @@ type wizard struct {
 	// speech.
 	subject    subjectDraft
 	observance observanceDraft
+	bid        *bidding // while the step being written bids a lexmechanic
+	proposed   string   // the name last proposed for it, amended or not
 	seal       *sealing
 }
 
@@ -78,6 +81,11 @@ func (m *model) amend(key string, r *row) tea.Cmd {
 	return m.openWizard(d)
 }
 
+// bids reports whether the page shown writes what a lexmechanic is bidden.
+func (w *wizard) bids() bool {
+	return w.bid != nil && w.form != nil && (w.page == pageBidding || w.page == pageOmens)
+}
+
 func (w *wizard) fullscreen() bool { return true }
 
 func (w *wizard) bodyHeight(m *model) int { return max(5, m.bodyH-7) }
@@ -90,6 +98,12 @@ func (w *wizard) setForm(m *model, page pageKind, index int, f *form) tea.Cmd {
 }
 
 func (w *wizard) update(m *model, msg tea.Msg) (screen, tea.Cmd) {
+	switch msg := msg.(type) {
+	case answeredMsg:
+		return w, w.answered(m, msg)
+	case enlistedMsg:
+		return w, w.enlistedAnew(m, msg)
+	}
 	switch {
 	case w.station == stationSeal:
 		return w.updateSeal(m, msg)
@@ -100,8 +114,25 @@ func (w *wizard) update(m *model, msg tea.Msg) (screen, tea.Cmd) {
 	case w.form == nil:
 		return w.updateLiturgy(m, msg)
 	}
+	if k, ok := msg.(tea.KeyPressMsg); ok && w.bids() {
+		if k.String() == "ctrl+r" {
+			return w, w.again(m)
+		}
+		w.bid.sure = false
+	}
+	left := w.form.focus
 	res, cmd := w.form.update(msg)
 	switch w.page {
+	case pageBidding:
+		if res == formContinue {
+			return w, tea.Batch(cmd, w.bidTurned(m, left))
+		}
+		if res == formSubmit {
+			// What was taken just now may ask for more.
+			if w.keepBidding(); w.bidShape() != w.bid.shape || !w.form.validateAll() {
+				return w, w.bidTurned(m, w.form.focus)
+			}
+		}
 	case pageRite:
 		if key := w.riteTurned(); key != "" {
 			return w, w.turnRite(m, key)
@@ -111,7 +142,7 @@ func (w *wizard) update(m *model, msg tea.Msg) (screen, tea.Cmd) {
 			return w, w.turnGrid(m, key)
 		}
 	}
-	if w.page == pageEssence && bearsRelics(w.work.kind) && (w.form.get("exalted") == "true") != w.form.has("relics") {
+	if w.page == pageEssence && w.work.bidding == nil && bearsRelics(w.work.kind) && (w.form.get("exalted") == "true") != w.form.has("relics") {
 		return w, w.turnExaltation(m)
 	}
 	if w.page == pageEssence && w.work.kind == librarium.KindSanctum {
@@ -142,16 +173,25 @@ func (w *wizard) back(m *model) (screen, tea.Cmd) {
 			return w, w.inscriptionPage(m, w.index-1)
 		}
 		return w, w.ritePage(m)
-	case pageEssence:
+	case pageEssence, pageBidding:
 		w.form = nil
 		return w, nil
 	case pageFurther:
-		return w, w.essencePage(m)
+		return w, w.firstPage(m)
 	}
 	if w.work.further && hasFurther(w.work.kind) {
 		return w, w.furtherPage(m)
 	}
-	return w, w.essencePage(m)
+	return w, w.firstPage(m)
+}
+
+// firstPage is the page every step begins with: its essence, or what it bids
+// a lexmechanic.
+func (w *wizard) firstPage(m *model) tea.Cmd {
+	if w.work.bidding != nil {
+		return w.biddingPage(m)
+	}
+	return w.essencePage(m)
 }
 
 // onward keeps what the current page holds and turns to the next.
@@ -175,8 +215,12 @@ func (w *wizard) onward(m *model) tea.Cmd {
 		return w.course(m, 1)
 	}
 	switch w.page {
-	case pageEssence:
-		w.keepEssence()
+	case pageEssence, pageBidding:
+		if w.page == pageBidding {
+			w.keepBidding()
+		} else {
+			w.keepEssence()
+		}
 		if w.work.further && hasFurther(w.work.kind) {
 			return w.furtherPage(m)
 		}

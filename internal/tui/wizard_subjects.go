@@ -3,6 +3,7 @@ package tui
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -18,6 +19,7 @@ var designationWords = map[librarium.Kind]string{
 	kindMachineSpirit:           "read by an auspex and set by enact words",
 	librarium.KindIncantation:   "speak one line of words in a tongue",
 	librarium.KindLitany:        "recite a scroll, given its offerings",
+	kindLexmechanic:             "bid a program that knows its own device",
 }
 
 // updateSubjects handles the keys of the subjects of a rite of aspects of
@@ -64,6 +66,12 @@ func (w *wizard) editSubject(m *model, i int, sd subjectDraft) tea.Cmd {
 // subjectFields offer the subject its name, fit and its own among the
 // subjects, and its purpose.
 func (w *wizard) subjectFields(f *form) {
+	if (w.subject.name == "" || w.subject.name == w.proposed) && w.work.bidding != nil {
+		w.subject.name = w.biddenName(func(n string) bool {
+			return slices.ContainsFunc(w.d.subjects, func(o subjectDraft) bool { return o.name == n })
+		})
+		w.proposed = w.subject.name
+	}
 	f.addText("name", "Name of the subject", w.subject.name, "smt",
 		"Named in the tidings and the chronicle. Letters, digits, '.', '_', '-'.", func(s string) error {
 			s = strings.TrimSpace(s)
