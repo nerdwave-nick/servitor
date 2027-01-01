@@ -88,11 +88,17 @@ func (e *Enlisted) Summary() string {
 	return plain(e.Lexicon.Title)
 }
 
+// Version is the version it told as it enlisted.
+func (e *Enlisted) Version() string { return plain(e.Lexicon.Version) }
+
 // Spirits are its machine-spirits, in the order of its lexicon.
 func (e *Enlisted) Spirits() []Spirit {
 	var out []Spirit
 	for i := range e.Lexicon.MachineSpirits {
 		m := &e.Lexicon.MachineSpirits[i]
+		if m.Path[0] != plain(m.Path[0]) {
+			continue // what cannot be shown cannot be chosen
+		}
 		s := Spirit{Name: m.Path[0], Summary: plain(e.command(m.Path).Summary), Reads: m.Scan != nil, Sets: m.Enact != nil}
 		if s.Reads {
 			s.Facets = operands(e.command(m.Scan))
@@ -141,7 +147,9 @@ func operands(c *nwcli.CommandDescription) []Operand {
 	}
 	var out []Operand
 	for _, p := range c.Operands.Positions {
-		out = append(out, Operand{Name: p.Name, Value: p.Value})
+		v := p.Value
+		v.Choices = slices.DeleteFunc(slices.Clone(v.Choices), func(c string) bool { return c == "" || c != plain(c) })
+		out = append(out, Operand{Name: plain(p.Name), Value: v})
 	}
 	return out
 }

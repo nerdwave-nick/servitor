@@ -40,7 +40,7 @@ hall='HALL'
 echo "$*" >> "$hall/heard"
 case "$1" in
 __complete)
-  [ "$2 $3" = 'block enact' ] && [ -z "$4" ] && printf '2B/8\treverb\n1A/3\tthe drive\n'
+  [ "$2 $3" = 'block enact' ] && [ -z "$4" ] && { [ ! -e "$hall/lost" ] || { echo 'rig: no device' >&2; exit 1; }; cat "$hall/cells"; }
   [ "$2 $3" = 'block enact' ] && [ -n "$4" ] && printf 'dry\nwet\n'
   echo ':4'; exit 0 ;;
 lex) # lex enlist --state DIR: what it is now takes the place of what it was
@@ -100,6 +100,7 @@ func New(t *testing.T) *Rig {
 	r := &Rig{t: t, State: filepath.Join(t.TempDir(), "state"), Hall: t.TempDir()}
 	r.Binary = filepath.Join(r.Hall, "rig")
 	for name, omen := range map[string]string{"scene": "A", "level": "0.5", "preset": "2", "mute-1A": "off", "mute-2B": "off",
+		"cells":      "2B/8\treverb\n1A/3\tthe drive",
 		"block-2B_8": "wet", "block-1A_3": "dry"} {
 		r.Set(name, omen)
 	}
@@ -130,6 +131,16 @@ func (r *Rig) Enlist() {
 		r.t.Fatal(err)
 	}
 	r.write(filepath.Join(r.State, "lexmechanics", "rig.json"), string(out), 0o600)
+}
+
+// Rename enlists the rig under another name as well.
+func (r *Rig) Rename(name string) {
+	r.t.Helper()
+	data, err := os.ReadFile(filepath.Join(r.State, "lexmechanics", "rig.json"))
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	r.write(filepath.Join(r.State, "lexmechanics", name+".json"), strings.ReplaceAll(string(data), `"rig"`, `"`+name+`"`), 0o600)
 }
 
 // Alter changes the binary without enlisting it anew.

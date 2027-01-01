@@ -32,7 +32,7 @@ func (m *model) openLexmechanics() tea.Cmd {
 	s := &lexmechanicsScreen{}
 	s.read(m)
 	m.screen = s
-	if len(s.enlisted) == 0 {
+	if len(s.enlisted) == 0 && len(s.laments) == 0 {
 		return s.enlist(m)
 	}
 	return nil
@@ -52,11 +52,12 @@ func (s *lexmechanicsScreen) read(m *model) {
 				continue
 			}
 			key := e.Name() + "/" + sp.Name
-			s.shows[key] = &answer{}
+			waiting := &answer{}
+			s.shows[key] = waiting
 			go func() {
 				a := answer{done: true}
 				a.shows, a.err = e.Shows(context.Background(), []string{sp.Name})
-				send(answeredMsg{key: key, answer: a})
+				send(answeredMsg{to: waiting, answer: a})
 			}()
 		}
 	}
@@ -84,9 +85,7 @@ func (s *lexmechanicsScreen) fullscreen() bool { return false }
 func (s *lexmechanicsScreen) update(m *model, msg tea.Msg) (screen, tea.Cmd) {
 	switch msg := msg.(type) {
 	case answeredMsg:
-		if s.shows[msg.key] != nil {
-			*s.shows[msg.key] = msg.answer
-		}
+		msg.settles(s.shows)
 		return s, nil
 	case enlistedMsg:
 		if msg.err != nil {
@@ -100,7 +99,7 @@ func (s *lexmechanicsScreen) update(m *model, msg tea.Msg) (screen, tea.Cmd) {
 		switch res {
 		case formCancel:
 			s.form = nil
-			if len(s.enlisted) == 0 {
+			if len(s.enlisted) == 0 && len(s.laments) == 0 {
 				return s.back, nil
 			}
 		case formSubmit:
@@ -186,11 +185,12 @@ func (s *lexmechanicsScreen) lore(t *theme, e *lexmechanica.Enlisted, w int) []s
 		standing = t.danger.Render("✖ its binary is no longer the one enlisted, so it is never awakened · e enlists it anew")
 	}
 	out := []string{t.text.Render(e.Summary())}
-	if v := e.Lexicon.Version; v != "" {
+	if v := e.Version(); v != "" {
 		out[0] += t.dim.Render("  " + truncate(v, 30))
 	}
 	out = append(out, t.dim.Render(truncateLeft(shortPath(e.Binary.Path), w)), standing, "")
 	for _, sp := range e.Spirits() {
+		var fell []string
 		line := t.accent.Render("✣ ") + t.bold.Render(sp.Name)
 		for _, f := range sp.Facets {
 			line += t.text.Render(" <" + strings.ToLower(f.Name) + ">")
@@ -200,7 +200,7 @@ func (s *lexmechanicsScreen) lore(t *theme, e *lexmechanica.Enlisted, w int) []s
 			case !a.done:
 				line += t.dim.Render("  …")
 			case a.err != nil:
-				line += t.warn.Render("  " + truncate(a.err.Error(), max(20, w-30)))
+				fell = wrap([]string{"It cannot be read: " + a.err.Error()}, w-4)
 			default:
 				line += t.ok.Render(fmt.Sprintf("  %q now", a.shows))
 			}
@@ -212,6 +212,9 @@ func (s *lexmechanicsScreen) lore(t *theme, e *lexmechanica.Enlisted, w int) []s
 		}
 		for _, l := range wrap([]string{told}, w-4) {
 			out = append(out, "  "+t.dim.Render(l))
+		}
+		for _, l := range fell {
+			out = append(out, "  "+t.warn.Render(l))
 		}
 	}
 	return out

@@ -95,7 +95,9 @@ that enlisted, what it knows, and what it shows now. There a enlists another by
 its program, and e enlists one anew once it was renewed. In the wizard a
 lexmechanic stands among the designations of subjects, observances and verses;
 what it knows is offered as you type, narrowed by every letter, the arrows
-choose, and the omen it shows now is marked.
+choose, and the omen it shows now is marked. What a field held is never replaced in
+passing. ctrl+r asks the lexmechanic again, such as once its device answers;
+pressed twice, it enlists one anew whose binary was altered.
 
 The key h unrolls the chronicle across the whole screen: every invocation of
 the current chronicle and of the one rotated before it, newest first, a line

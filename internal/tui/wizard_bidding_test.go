@@ -207,13 +207,19 @@ func TestWizard_ARenewedLexmechanicIsEnlistedAnew(t *testing.T) {
 	h.onRite("stage")
 	rig.Alter()
 	h.keys("a", "5", "enter")
-	h.mustShow("no longer the one enlisted", "ctrl+e")
+	h.mustShow("no longer the one enlisted", "ctrl+r")
 	h.typeText("block")
 	h.keys("enter")
 	if heard := rig.Heard(); heard != nil {
 		t.Errorf("an altered binary was asked %q", heard)
 	}
-	h.keys("ctrl+e")
+	h.keys("ctrl+r")
+	h.mustShow("ctrl+r once more awakens it")
+	h.keys("x", "backspace", "ctrl+r") // another key between: asked anew
+	if heard := rig.Heard(); heard != nil {
+		t.Errorf("one key awakened it: %q", heard)
+	}
+	h.keys("ctrl+r")
 	if _, ok := h.next().(enlistedMsg); !ok {
 		t.Fatal("it did not enlist")
 	}

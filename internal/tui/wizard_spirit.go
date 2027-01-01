@@ -15,7 +15,7 @@ func (w *wizard) spiritGrid(p pageKind) grid {
 		}
 	}
 	read := func(f *form, at string) string { return strings.TrimSpace(f.get("omen:" + at)) }
-	if s, ok := w.bidSpirit(); ok && p == pageOmens {
+	if s, ok := w.bidSpirit(); ok && s.Sets && p == pageOmens {
 		return w.biddenOmens(s)
 	}
 	switch p {

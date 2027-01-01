@@ -66,10 +66,11 @@ func (w *wizard) editSubject(m *model, i int, sd subjectDraft) tea.Cmd {
 // subjectFields offer the subject its name, fit and its own among the
 // subjects, and its purpose.
 func (w *wizard) subjectFields(f *form) {
-	if w.subject.name == "" && w.work.bidding != nil {
+	if (w.subject.name == "" || w.subject.name == w.proposed) && w.work.bidding != nil {
 		w.subject.name = w.biddenName(func(n string) bool {
 			return slices.ContainsFunc(w.d.subjects, func(o subjectDraft) bool { return o.name == n })
 		})
+		w.proposed = w.subject.name
 	}
 	f.addText("name", "Name of the subject", w.subject.name, "smt",
 		"Named in the tidings and the chronicle. Letters, digits, '.', '_', '-'.", func(s string) error {

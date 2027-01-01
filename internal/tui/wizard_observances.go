@@ -74,10 +74,11 @@ func (w *wizard) editObservance(m *model, i int, od observanceDraft) tea.Cmd {
 // observanceFields offer the observance its name, fit and its own among
 // the observances.
 func (w *wizard) observanceFields(f *form) {
-	if w.observance.name == "" && w.work.bidding != nil {
+	if (w.observance.name == "" || w.observance.name == w.proposed) && w.work.bidding != nil {
 		w.observance.name = w.biddenName(func(n string) bool {
 			return slices.ContainsFunc(w.d.observances, func(o observanceDraft) bool { return o.name == n })
 		})
+		w.proposed = w.observance.name
 	}
 	f.addText("name", "Name of the observance", w.observance.name, "herald-silence",
 		"Named by the subjects that speak it, in the tidings and the chronicle. Letters, digits, '.', '_', '-'.",

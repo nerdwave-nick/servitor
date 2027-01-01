@@ -32,10 +32,18 @@ type field struct {
 	note             string  // told beneath the field, focused or not
 	offers           []offer // the words a suggest field offers
 	at               int     // the chosen one among those that match
+	walked           bool    // it was walked to, and not only found
+	was              string  // what the field held when it was shown
+	heeded           bool    // an amendment of it was kept since
+	loose            bool    // more words may be known than are offered
+	vouched          string  // a word no offer spells, kept as typed
 	taken            bool    // what is written is an offer, and was not amended since
 	optional         bool    // left empty, it stays so
 	free             bool    // what is typed stands, unless an offer is walked to
 }
+
+// amended reports whether the field was amended since it was shown.
+func (f *field) amended() bool { return f.value() != f.was }
 
 func (f *field) value() string {
 	switch f.kind {
@@ -77,7 +85,7 @@ func (f *form) addText(key, label, value, placeholder, hint string, validate fun
 	in.SetStyles(f.t.inputStyles())
 	in.Placeholder = placeholder
 	in.SetValue(value)
-	f.fields = append(f.fields, &field{key: key, label: label, hint: hint, kind: fieldText, input: in, validate: validate})
+	f.fields = append(f.fields, &field{key: key, label: label, hint: hint, kind: fieldText, input: in, validate: validate, was: in.Value()})
 	return f
 }
 
@@ -88,7 +96,7 @@ func (f *form) addArea(key, label, value, hint string) *form {
 	ta.ShowLineNumbers = false
 	ta.SetHeight(min(max(3, strings.Count(value, "\n")+2), 8))
 	ta.SetValue(value)
-	f.fields = append(f.fields, &field{key: key, label: label, hint: hint, kind: fieldArea, area: ta})
+	f.fields = append(f.fields, &field{key: key, label: label, hint: hint, kind: fieldArea, area: ta, was: ta.Value()})
 	return f
 }
 
@@ -118,25 +126,26 @@ func (f *form) setPlaceholder(key, placeholder string) {
 	}
 }
 
-// get returns the value of the field with key.
-func (f *form) get(key string) string {
+// field is the field with key, nil when the form bears none.
+func (f *form) field(key string) *field {
 	for _, fl := range f.fields {
 		if fl.key == key {
-			return fl.value()
+			return fl
 		}
+	}
+	return nil
+}
+
+// get returns the value of the field with key.
+func (f *form) get(key string) string {
+	if fl := f.field(key); fl != nil {
+		return fl.value()
 	}
 	return ""
 }
 
 // has reports whether the form bears a field with key.
-func (f *form) has(key string) bool {
-	for _, fl := range f.fields {
-		if fl.key == key {
-			return true
-		}
-	}
-	return false
-}
+func (f *form) has(key string) bool { return f.field(key) != nil }
 
 func (f *form) setWidth(w int) {
 	f.width = w
@@ -183,6 +192,10 @@ func (f *form) validateField(fl *field) bool {
 			return false
 		}
 	}
+	if err := fl.doubt(); err != nil {
+		fl.err = err.Error()
+		return false
+	}
 	return true
 }
 
@@ -207,10 +220,16 @@ func (f *form) validateAll() bool {
 }
 
 func (f *form) submit() (formResult, tea.Cmd) {
-	if f.validateAll() {
-		return formSubmit, nil
+	if !f.validateAll() {
+		return formContinue, nil
 	}
-	return formContinue, nil
+	for i, fl := range f.fields {
+		if err := fl.doubt(); err != nil {
+			fl.err = err.Error()
+			return formContinue, f.setFocus(i)
+		}
+	}
+	return formSubmit, nil
 }
 
 // update handles navigation keys and forwards everything else to the
@@ -225,13 +244,13 @@ func (f *form) update(msg tea.Msg) (formResult, tea.Cmd) {
 		case "esc":
 			return formCancel, nil
 		case "ctrl+s":
+			cur.leave("ctrl+s")
 			return f.submit()
 		case "tab":
-			if cur.kind == fieldSuggest {
-				cur.take()
-			}
+			cur.leave("tab")
 			return formContinue, f.setFocus(f.focus + 1)
 		case "shift+tab":
+			cur.leave("shift+tab")
 			return formContinue, f.setFocus(f.focus - 1)
 		case "down":
 			if cur.kind == fieldSuggest {
@@ -250,9 +269,7 @@ func (f *form) update(msg tea.Msg) (formResult, tea.Cmd) {
 				return formContinue, f.setFocus(f.focus - 1)
 			}
 		case "enter":
-			if cur.kind == fieldSuggest {
-				cur.take()
-			}
+			cur.leave("enter")
 			if cur.kind != fieldArea {
 				if f.focus == len(f.fields)-1 {
 					return f.submit()

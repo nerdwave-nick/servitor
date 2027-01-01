@@ -684,7 +684,8 @@ An incantation, of an observance or an edict, bids one in place of `words`:
   offers *lexmechanic* beside the other designations. Everything is then chosen
   from what the lexmechanic knows, narrowed as you type: its machine-spirits, the
   rows or cells it finds on its device, the omens they may show, with the one
-  shown now marked. `L` in the overview lists the lexmechanics, what they know
+  shown now marked. A word the lexmechanic does not offer may stand all the same,
+  once it is told. `ctrl+r` asks it again. `L` in the overview lists the lexmechanics, what they know
   and show, and enlists them (`a`), or anew after a renewal (`e`).
 
 ### Invoked by machines that do not wait

@@ -56,6 +56,7 @@ type wizard struct {
 	subject    subjectDraft
 	observance observanceDraft
 	bid        *bidding // while the step being written bids a lexmechanic
+	proposed   string   // the name last proposed for it, amended or not
 	seal       *sealing
 }
 
@@ -78,6 +79,11 @@ func (m *model) amend(key string, r *row) tea.Cmd {
 		d.origName, d.origPath, d.name = "", "", r.name+"-copy"
 	}
 	return m.openWizard(d)
+}
+
+// bids reports whether the page shown writes what a lexmechanic is bidden.
+func (w *wizard) bids() bool {
+	return w.bid != nil && w.form != nil && (w.page == pageBidding || w.page == pageOmens)
 }
 
 func (w *wizard) fullscreen() bool { return true }
@@ -108,8 +114,11 @@ func (w *wizard) update(m *model, msg tea.Msg) (screen, tea.Cmd) {
 	case w.form == nil:
 		return w.updateLiturgy(m, msg)
 	}
-	if k, ok := msg.(tea.KeyPressMsg); ok && k.String() == "ctrl+e" && w.page == pageBidding {
-		return w, w.enlistAnew(m)
+	if k, ok := msg.(tea.KeyPressMsg); ok && w.bids() {
+		if k.String() == "ctrl+r" {
+			return w, w.again(m)
+		}
+		w.bid.sure = false
 	}
 	left := w.form.focus
 	res, cmd := w.form.update(msg)
@@ -117,6 +126,12 @@ func (w *wizard) update(m *model, msg tea.Msg) (screen, tea.Cmd) {
 	case pageBidding:
 		if res == formContinue {
 			return w, tea.Batch(cmd, w.bidTurned(m, left))
+		}
+		if res == formSubmit {
+			// What was taken just now may ask for more.
+			if w.keepBidding(); w.bidShape() != w.bid.shape || !w.form.validateAll() {
+				return w, w.bidTurned(m, w.form.focus)
+			}
 		}
 	case pageRite:
 		if key := w.riteTurned(); key != "" {

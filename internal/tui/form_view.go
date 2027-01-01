@@ -36,17 +36,29 @@ func (f *form) view() string {
 		}
 		switch {
 		case fl.err != "":
-			b.WriteString("\n  " + t.danger.Render("✖ "+fl.err))
-		case fl.hint != "" && focused:
-			b.WriteString("\n  " + t.dim.Render(fl.hint))
+			b.WriteString(f.told(t.danger.Render("✖ " + fl.err)))
+		case fl.hint != "" && focused && !f.cramped():
+			b.WriteString(f.told(t.dim.Render(fl.hint)))
 		}
-		if fl.note != "" {
-			b.WriteString("\n  " + t.warn.Render(fl.note))
+		if fl.note != "" && (focused || !f.cramped()) {
+			b.WriteString(f.told(t.warn.Render(fl.note)))
 		}
 		blocks = append(blocks, strings.TrimRight(b.String(), "\n"))
 	}
 	return f.window(blocks)
 }
+
+// told is what is told beneath a field, folded to the width of the form.
+func (f *form) told(words string) string {
+	if f.width <= 0 {
+		return "\n  " + words
+	}
+	return "\n  " + strings.Join(wrap([]string{words}, f.width), "\n  ")
+}
+
+// cramped reports whether the form has hardly more room than one field, which
+// then goes without its hint.
+func (f *form) cramped() bool { return f.height > 0 && f.height < 8 }
 
 // window shows as many field blocks as fit, keeping the focused one visible.
 func (f *form) window(blocks []string) string {
@@ -68,10 +80,10 @@ func (f *form) window(blocks []string) string {
 		end++
 	}
 	out := strings.Join(blocks[start:end], "\n\n")
-	if start > 0 {
+	if start > 0 && f.height > 4 {
 		out = f.t.dim.Render("  ↑ more") + "\n" + out
 	}
-	if end < len(blocks) {
+	if end < len(blocks) && f.height > 4 {
 		out += "\n" + f.t.dim.Render("  ↓ more")
 	}
 	return out

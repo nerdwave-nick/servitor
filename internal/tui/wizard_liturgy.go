@@ -76,7 +76,10 @@ func (w *wizard) begin(m *model, k librarium.Kind) tea.Cmd {
 	w.choosing = false
 	bids := k == kindLexmechanic
 	if bids {
-		if enlisted, _ := lexmechanica.Enlistments(nil); len(enlisted) == 0 {
+		if enlisted, laments := lexmechanica.Enlistments(nil); len(enlisted) == 0 {
+			if len(laments) > 0 {
+				return m.notify(toastErr, laments[0].Error())
+			}
 			return m.notify(toastErr, "No lexmechanic is enlisted yet. L enlists one from the overview, or speak "+
 				"\"<lexmechanic> lex enlist\".")
 		}
@@ -113,7 +116,7 @@ func (w *wizard) editStep(m *model, i int, sd stepDraft) tea.Cmd {
 	w.work.command.own = copyMap(sd.command.own)
 	w.work.reversion.own = copyMap(sd.reversion.own)
 	w.work.offerings.own = copyMap(sd.offerings.own)
-	w.bid = nil
+	w.bid, w.proposed = nil, ""
 	if sd.bidding != nil {
 		b := *sd.bidding
 		b.Spirit = slices.Clone(b.Spirit)
