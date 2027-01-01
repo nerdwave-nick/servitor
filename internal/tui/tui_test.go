@@ -82,6 +82,10 @@ func (h *harness) renew(runes librarium.Runes) {
 	}
 	h.m = newModel(h.dir, runes)
 	h.m.glance = 0
+	// Every key awaits what it bids for a while, and a blink would be awaited
+	// in vain.
+	h.m.t.still = true
+	h.m.filter.SetStyles(h.m.t.inputStyles())
 	h.m.thought = 0 // one drawn by lot may hold a word a test forbids
 	h.m.send = func(msg tea.Msg) {
 		switch msg.(type) {

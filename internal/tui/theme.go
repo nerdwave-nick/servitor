@@ -23,7 +23,8 @@ var forgePalette = palette{
 
 // theme holds the derived styles and glyphs.
 type theme struct {
-	p palette
+	p     palette
+	still bool // no cursor blinks
 
 	text, dim, accent, ok, warn, danger, bold lipgloss.Style
 	bar, barAccent, key, selected, label      lipgloss.Style
@@ -63,7 +64,7 @@ func (t *theme) inputStyles() textinput.Styles {
 	st := textinput.DefaultDarkStyles()
 	st.Focused.Text, st.Blurred.Text = t.bold, t.text
 	st.Focused.Placeholder, st.Blurred.Placeholder = t.dim.Faint(true), t.dim.Faint(true)
-	st.Cursor.Color = t.p.accent
+	st.Cursor.Color, st.Cursor.Blink = t.p.accent, !t.still
 	return st
 }
 
@@ -75,6 +76,6 @@ func (t *theme) areaStyles() textarea.Styles {
 		s.EndOfBuffer = t.dim
 	}
 	st.Focused.Prompt, st.Blurred.Prompt = t.accent, t.dim
-	st.Cursor.Color = t.p.accent
+	st.Cursor.Color, st.Cursor.Blink = t.p.accent, !t.still
 	return st
 }
