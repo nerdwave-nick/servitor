@@ -216,8 +216,8 @@ func TestConsent_TheSameWordsOfAnotherAreAskedAnew(t *testing.T) {
 // A subject and an observance of one name are two askers.
 func TestConsent_AnObservanceSharingTheNameOfASubjectAsksForItself(t *testing.T) {
 	fx, rig := enlisted(t)
-	fx.rite("stage", `{"pattern": "Mark II", "aspects": [{"name": "live", "introit": ["preset"]}, "idle"], "subjects": [
-	  {"name": "preset", "designation": "machine-spirit", "lexmechanic": "rig", "spirit": ["preset"], "omens": {"live": "7", "idle": "1"}}],
+	fx.rite("stage", `{"pattern": "Mark II", "aspects": ["live", "idle"], "subjects": [
+	  {"name": "preset", "designation": "machine-spirit", "lexmechanic": "rig", "spirit": ["preset"], "omens": {"live": "7", "idle": "1"}, "recessional": ["preset"]}],
 	  "observances": [{"name": "preset", "designation": "incantation", "lexmechanic": "rig", "spirit": ["pulse", "enact", "ERASE"]}]}`)
 	rig.Set("unsaved", "")
 	m := &master{consents: true}
