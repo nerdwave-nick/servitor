@@ -53,6 +53,10 @@ The PKGBUILD forges the checkout as it stands, with
 the completion litanies for bash, zsh and fish, so the engraving below is not
 needed. After each pull, forge and install anew with `makepkg -si`.
 
+The package is named `servitor-mechanicus`, for the AUR bears another program
+by the name `servitor`. Where this servitor was installed under that name,
+pacman asks whether to strike it: consent.
+
 ### By the Go forge alone
 
 A servitor forged by Go alone performs every rite that holds nothing

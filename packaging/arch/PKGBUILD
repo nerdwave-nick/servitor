@@ -2,7 +2,9 @@
 #   cd packaging/arch && makepkg -si
 # The exalted servitor is always /usr/bin/servitor, owned by root (spec §17.6).
 
-pkgname=servitor
+# The AUR bears another program by the name servitor, which its helpers would
+# install in place of this one.
+pkgname=servitor-mechanicus
 _forge=$(realpath "$startdir/../..")
 # 0.7.0.r2.gf65c588 for two commits past v0.7.0. Reckoned here rather than in
 # pkgver(), which would rewrite this file and leave the checkout modified.
@@ -14,6 +16,10 @@ arch=('x86_64' 'aarch64')
 url='https://github.com/nerdwave-nick/servitor'
 license=('MIT')
 depends=('glibc')
+# Both bear /usr/bin/servitor; so did this package under its former name.
+conflicts=('servitor')
+# Its debug package would bear the same scriptures as that of the former name.
+options=('!debug')
 makedepends=('go>=2:1.27.1' 'git')
 optdepends=('sudo: an intercessor for exalted verses'
 	'polkit: run0 and pkexec as intercessors for exalted verses'
