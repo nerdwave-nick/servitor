@@ -243,8 +243,11 @@ func (m *model) View() tea.View {
 	return v
 }
 
+// legible reports whether the viewscreen is large enough to draw upon.
+func (m *model) legible() bool { return m.width >= 50 && m.height >= 12 }
+
 func (m *model) render() string {
-	if m.width < 50 || m.height < 12 {
+	if !m.legible() {
 		return lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center,
 			m.t.warn.Render("The cogitator demands a larger viewscreen (50×12)."))
 	}

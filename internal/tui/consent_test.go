@@ -1,9 +1,15 @@
 package tui
 
 import (
+	"os"
+	"os/signal"
 	"strings"
+	"syscall"
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/nerdwave-nick/servitor/internal/invocation"
 	"github.com/nerdwave-nick/servitor/internal/lexmechanica/lexmechanicatest"
 )
 
@@ -54,6 +60,45 @@ func TestConsent_NAndEscRefuseInTheCogitator(t *testing.T) {
 		if rig.Get("preset") != "2" {
 			t.Errorf("%s: preset %s", key, rig.Get("preset"))
 		}
+	}
+}
+
+// A hangup leaves nobody to answer: the rite is refused, and not held.
+func TestConsent_AHangupWhileAskedRefuses(t *testing.T) {
+	signal.Reset(syscall.SIGHUP)
+	h, rig := withRecall(t)
+	if err := syscall.Kill(os.Getpid(), syscall.SIGHUP); err != nil {
+		t.Fatal(err)
+	}
+	msg, ok := h.next().(invokedMsg)
+	if !ok || !msg.hungUp || msg.err == nil || rig.Get("preset") != "2" {
+		t.Errorf("%+v; preset %s", msg, rig.Get("preset"))
+	}
+}
+
+// Consent is heeded only once all that is asked was shown.
+func TestConsent_NothingUnreadIsConsentedTo(t *testing.T) {
+	h, rig := withRecall(t)
+	h.send(tea.WindowSizeMsg{Width: 40, Height: 10})
+	h.m.screen.(*consentScreen).read = false
+	h.keys("y")
+	if _, asked := h.m.screen.(*consentScreen); !asked || rig.Get("preset") != "2" {
+		t.Fatal("y was heeded though nothing could be read")
+	}
+	s := h.m.screen.(*consentScreen)
+	for range 12 {
+		s.questions = append(s.questions, invocation.Question{Words: "And another thing.", Askers: []string{"x"}})
+	}
+	h.send(tea.WindowSizeMsg{Width: 100, Height: 24})
+	h.keys("y")
+	h.mustShow("awaits your consent", "Read all that is asked first")
+	for range 30 {
+		h.keys("j")
+	}
+	h.keys("y")
+	h.await()
+	if rig.Get("preset") != "3" {
+		t.Errorf("preset %s", rig.Get("preset"))
 	}
 }
 

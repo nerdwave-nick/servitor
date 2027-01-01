@@ -23,6 +23,11 @@ func TestMain(m *testing.M) {
 	switch os.Getenv(asServitor) {
 	case "":
 		os.Exit(m.Run())
+	case "raw": // as an editor holds its terminal while it awakens the servitor
+		tty, _ := os.OpenFile("/dev/tty", os.O_RDWR, 0)
+		modes, _ := unix.IoctlGetTermios(int(tty.Fd()), unix.TCGETS)
+		modes.Lflag &^= unix.ICANON
+		_ = unix.IoctlSetTermios(int(tty.Fd()), unix.TCSETS, modes)
 	case "behind": // once more, in a group of its own behind the scenes
 		cmd := exec.Command(os.Args[0])
 		cmd.Env = append(os.Environ(), asServitor+"=ask")
@@ -112,6 +117,10 @@ func TestTheTrueTerminal(t *testing.T) {
 	// What was typed before the question never answers it.
 	if got := trial(t, "ask", "y\n", "n\n"); got != "consented=false err=<nil>" {
 		t.Errorf("typed early: %s", got)
+	}
+	// Held without lines, enter would never end an answer.
+	if got := trial(t, "raw", "", ""); !strings.Contains(got, "no terminal attends the invocation, and logis is nowhere") {
+		t.Errorf("raw: %s", got)
 	}
 	// Behind the scenes, reading the terminal would halt the servitor.
 	if got := trial(t, "behind", "", ""); !strings.Contains(got, "no terminal attends the invocation, and logis is nowhere") {

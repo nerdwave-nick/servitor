@@ -60,8 +60,11 @@ type Result struct {
 	// Questions are what the lexmechanics would ask the master before they go
 	// on, when the invocation is foreseen and nothing consents to them.
 	Questions []invocation.Question
-	Foresight []invocation.Foresight // what every step that passed the pre-flight would do
-	Outcome   *invocation.Outcome    // nil when foreseen or refused
+	// Unforeseen tells of each command that could not be foreseen why; it may
+	// ask, or fall, when its turn comes.
+	Unforeseen []string
+	Foresight  []invocation.Foresight // what every step that passed the pre-flight would do
+	Outcome    *invocation.Outcome    // nil when foreseen or refused
 	// Entry is the line this performance added to the chronicle, nil when
 	// foreseen or refused. It is borne even when the chronicle could not be
 	// written; that is lamented.
@@ -156,7 +159,7 @@ func (s *Servitor) Invoke(ctx context.Context, p Petition) (Result, error) {
 		err = held.amiss()
 	}
 	if err == nil && p.Foresee {
-		res.Questions = inv.Questions(ctx)
+		res.Questions, res.Unforeseen = inv.Questions(ctx)
 	}
 	if err != nil || p.Foresee {
 		return res, err

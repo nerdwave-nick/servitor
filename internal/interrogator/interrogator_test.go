@@ -50,14 +50,14 @@ func world(t *testing.T, terminal *tty, logis string) World {
 }
 
 func TestTheTerminalConsentsByYesAlone(t *testing.T) {
-	for typed, want := range map[string]bool{"y\n": true, "YES \n": true, "n\n": false, "\n": false, "": false, "yep\n": false, "no, y\n": false} {
+	for typed, want := range map[string]bool{"y\n": true, "YES \n": true, "n\n": false, "\n": false, "": false, "yep\n": false, "no, y\n": false, "y": false} {
 		at := &tty{Reader: strings.NewReader(typed)}
 		got, err := world(t, at, "").Interrogator(librarium.InterrogatorAuto, `the rite "focus"`)(t.Context(), questions)
 		if err != nil || got != want {
 			t.Errorf("%q: %v, %v", typed, got, err)
 		}
 		const shown = "⚙ The rite \"focus\" awaits your consent:\n  Recalling discards \"Lead\".  (preset, onward)\n  The oil is spilled.  (pump)\nDo you consent? [y/N] "
-		if at.String() != shown {
+		if got := strings.TrimSuffix(at.String(), "\n"); got != shown {
 			t.Errorf("shown %q", at.String())
 		}
 	}
@@ -101,7 +101,7 @@ func TestLogisAsksWhereNoTerminalAttends(t *testing.T) {
 		}
 	}
 	data, _ := os.ReadFile(kept)
-	want := "--dmenu\n--index\n--only-match\n--lines=3\n--width=100\n--prompt=The rite \"focus\": \n--placeholder=do you consent?\n" +
+	want := "--dmenu\n--index\n--only-match\n--match-nth=9\n--lines=3\n--width=100\n--prompt=The rite \"focus\": \n--placeholder=do you consent?\n" +
 		"Refuse\tnothing is changed\nConsent\tRecalling discards \"Lead\". (preset, onward)\n\tThe oil is spilled. (pump)\n"
 	if string(data) != want {
 		t.Errorf("logis heard:\n%s\nwant:\n%s", data, want)

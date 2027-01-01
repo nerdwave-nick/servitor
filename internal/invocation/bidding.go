@@ -100,25 +100,22 @@ const (
 
 // bid bids the lexmechanic carry out its order, spoken with the hall, the
 // environment and the patience of v. Its binary must still be the one it
-// enlisted with. Should it ask for consent, the master is asked, unless they
-// consented to the same question already, and it is bidden again with their
-// consent. touched is false when it is certain that nothing was changed.
+// enlisted with. Should it ask for consent, it is bidden again with it, once
+// the master has consented to that very question: beforehand, or asked now.
+// touched is false when it is certain that nothing was changed.
 func (b *bidden) bid(ctx context.Context, v voice) (said string, touched bool, err error) {
 	v.argv = b.order.argv()
 	said, touched, question, err := b.command(ctx, v)
 	if question == "" || b.order.granted {
 		return said, touched, err
 	}
-	if b.p == nil || !b.p.agreed[question] {
-		if err := b.p.put(ctx, []Question{{Words: question, Askers: []string{b.asking}}}); err != nil {
-			if errors.Is(err, errHalted) {
-				return said, false, err
-			}
-			return said, false, fmt.Errorf("the lexmechanic %q changed nothing, for %w", b.name, err)
+	if err := b.p.put(ctx, []plea{{b.name, b.asking, question}}); err != nil {
+		if errors.Is(err, errHalted) {
+			return said, false, err
 		}
+		return said, false, fmt.Errorf("the lexmechanic %q changed nothing, for %w", b.name, err)
 	}
-	b.order.granted = true
-	v.argv = b.order.argv()
+	v.argv = b.order.consented
 	said, touched, _, err = b.command(ctx, v)
 	return said, touched, err
 }
@@ -137,9 +134,6 @@ func (b *bidden) command(ctx context.Context, v voice) (said string, touched boo
 	case mark == markMisspoken:
 		return said, false, "", err
 	case mark == markNeedsConsent:
-		if answer == "" {
-			answer = "it told not what for."
-		}
 		return said, false, answer, fmt.Errorf("the lexmechanic %q asks for its master's consent, and changed nothing: %s",
 			b.name, answer)
 	case mark == markUnconfirmed:

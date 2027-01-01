@@ -27,8 +27,10 @@ type Rig struct {
 }
 
 // litany is the rig. It notes every command it hears in the scripture
-// "heard". A recall of a preset while "unsaved" stands asks for consent, and
-// so it does when foreseen, which changes nothing;
+// "heard". A recall of a preset while "unsaved" stands asks for consent, in
+// the words it holds, if any, and
+// so it does when foreseen, which changes nothing, takes its time while "slow"
+// stands, and falls while "lost" does; the pulse ERASE asks in the same words;
 // and "fell" makes the next enact of a mute fall once it is done. While
 // "brings" stands, a recalled preset brings the scene C and its own mutes, off,
 // and a scene its own mute of 2B, off. While "lends" stands, the row 2B is in
@@ -54,12 +56,16 @@ while :; do case "$1" in
   --) shift; break ;;
   *) break ;;
 esac; done
+if [ -n "$foresee" ]; then
+  [ ! -e "$hall/slow" ] || sleep 0.5
+  [ ! -e "$hall/lost" ] || { echo 'rig: the preset is lost' >&2; exit 1; }
+fi
 ask() {
   if [ ! -e "$hall/unsaved" ] || [ -n "$consent" ]; then
     [ -z "$foresee" ] || { echo 'Would recall it.'; exit 0; }
     rm -f "$hall/unsaved"; return 0
   fi
-  echo 'Recalling discards what was never saved.'
+  words=$(cat "$hall/unsaved"); echo "${words:-Recalling discards what was never saved.}"
   echo 'rig: nothing was changed' >&2
   exit 4
 }
@@ -81,7 +87,8 @@ case "$spirit $verb" in
   exit 0 ;;
 "preset enact") ask; printf '%s\n' "$1" > "$hall/preset"; brought scene=C mute-1A=off mute-2B=off; lend "$1" ;;
 "preset next") ask; printf '%s\n' "$(( $(cat "$hall/preset") + 1 ))" > "$hall/preset"; brought scene=C mute-1A=off mute-2B=off ;;
-"pulse enact") printf '%s\n' "$1" > "$hall/pulse" ;;
+"pulse enact") [ "$1" != ERASE ] || [ -n "$consent" ] || { echo 'Recalling discards what was never saved.'; exit 4; }
+  printf '%s\n' "$1" > "$hall/pulse" ;;
 *) exit 2 ;;
 esac
 `

@@ -98,15 +98,15 @@ func (m *model) invoke(r *librarium.Rite, aspect string, runes map[string]string
 		halt: halt, steps: len(r.Liturgy)}
 	m.screen = rs
 	s, send, c := m.s, m.send, m.intercede()
+	hangup, hungUp := heedHangup()
 	p := rituals.Petition{Rite: r.Name, Aspect: aspect, Runes: runes, Herald: herald{send},
-		Exaltation: c.exaltation(), Commence: commence(r, send), Interrogate: m.interrogate()}
+		Exaltation: c.exaltation(), Commence: commence(r, send), Interrogate: m.interrogate(hungUp)}
 	m.running.Add(1)
 	go func() {
 		defer m.running.Done()
 		defer halt()
 		halted, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 		defer stop()
-		hangup := heedHangup()
 		res, err := s.Invoke(halted, p)
 		res.Laments = appendLament(res.Laments, c.forgotten())
 		send(invokedMsg{res: res, err: err, hungUp: hangup(), words: c.words.String()})
@@ -115,18 +115,32 @@ func (m *model) invoke(r *librarium.Rite, aspect string, runes map[string]string
 }
 
 // heedHangup listens for a hangup until the returned heard is asked
-// whether one came. A hangup ignored since the servitor awoke stays
-// ignored, and is never heard.
-func heedHangup() (heard func() bool) {
+// whether one came; came is closed as soon as one does. A hangup ignored
+// since the servitor awoke stays ignored, and is never heard.
+func heedHangup() (heard func() bool, came <-chan struct{}) {
+	hung := make(chan struct{})
 	if signal.Ignored(syscall.SIGHUP) {
-		return func() bool { return false }
+		return func() bool { return false }, hung
 	}
-	c := make(chan os.Signal, 1)
+	c, done := make(chan os.Signal, 1), make(chan struct{})
 	signal.Notify(c, syscall.SIGHUP)
+	go func() {
+		select {
+		case <-c:
+			close(hung)
+		case <-done:
+		}
+	}()
 	return func() bool {
 		signal.Stop(c)
-		return len(c) > 0
-	}
+		close(done)
+		select {
+		case <-hung:
+			return true
+		default:
+			return len(c) > 0
+		}
+	}, hung
 }
 
 // invoked ends the running panel: triumph is told in a toast, a fall or a

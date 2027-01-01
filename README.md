@@ -1056,7 +1056,7 @@ one who spoke sudo, writing nothing, converting nothing upon disk.
 
 | Ritual | What it does |
 |---|---|
-| `servitor invoke <rite> <aspect> [--<key> <word>] [-f] [-s] [--binharic]` | Bring a rite into an aspect, changing only what differs. |
+| `servitor invoke <rite> <aspect> [--<key> <word>] [-f] [-s] [--consent] [--binharic]` | Bring a rite into an aspect, changing only what differs. |
 | `servitor invoke <edict> [--<key> <word>] [-f] [-s] [--binharic]` | Proclaim an edict, its whole liturgy anew. |
 | `servitor augury <rite> [key] [--is <aspect>] [--spare-auspex]` | Read how a rite stands, the aspect it bears (an edict bears none), its omens and its inscriptions. |
 | `servitor census [--binharic] [--spare-auspex] [--vigil]` | Every rite with its aspect, standing, aspects, last rite and purpose. |
