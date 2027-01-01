@@ -165,7 +165,7 @@ func TestInvokeII_RecordsEachOmenWhenItWasRead(t *testing.T) {
 
 	sl := fx.slate("gaming")
 	unchanged, set, ended := sl.Omens["scheduler"].At, sl.Omens["smt"].At, sl.LastRite.At
-	if !unchanged.Before(set) || !set.Before(ended) {
+	if !unchanged.Before(ended) || !set.Before(ended) || unchanged.Equal(set) { // each is read once more when all is set
 		t.Fatalf("scheduler read at %v, smt proven at %v, the invocation ended at %v", unchanged, set, ended)
 	}
 	if !strings.HasSuffix(unchanged.Format(time.RFC3339), "Z") {

@@ -18,7 +18,8 @@ import (
 // reverse order: a built-in restores what it captured before writing, a
 // machine-spirit enacts the omen it was read to show, or that of the former
 // aspect, and is proven again. The machine-spirits of a lexmechanic are set
-// and reverted in the order its lexicon demands (see sway.go).
+// in the order its lexicon demands (see sway.go), and the whole is proven
+// once all is set (see hold.go).
 
 // subjects examines every subject of the rite of aspects, foreseeing each and
 // making the changing ones ready to be performed, then every observance;
@@ -42,7 +43,9 @@ func (inv *Invocation) subjects(p *preflight) {
 	}
 	p.subject, p.exalted = "", false
 	inv.unread = p.unread
-	inv.ordain(inv.arrange(subjects), subjects, p.observances())
+	order, ready := inv.arrange(subjects), p.observances()
+	inv.ordain(order, subjects, ready)
+	inv.unordained(p, order, subjects, ready)
 }
 
 // Unread names the subjects of a rite of aspects the invoker cannot read
@@ -64,7 +67,8 @@ func (p *preflight) reading() Reading {
 // builtIn plans a sanctum, transcription or tether subject by the change
 // the pre-flight planned for it: it is changing when anything would change.
 // An exalted one is set by the exalted servitor, whose own write proves
-// it. It returns no foresight for a subject found heretical.
+// it. The step of an unchanged one is returned too, to be proven once all is
+// set. It returns no foresight for a subject found heretical.
 func (p *preflight) builtIn(step performer) (*Foresight, performer) {
 	if step == nil {
 		return nil, nil
@@ -79,13 +83,15 @@ func (p *preflight) builtIn(step performer) (*Foresight, performer) {
 		}
 	}
 	f.Plan = &SubjectPlan{Changing: changing}
-	if !changing {
-		return &f, nil
+	b := &builtInSubject{performer: step, aspect: p.opts.Aspect, index: p.index, idle: !changing}
+	hidden := f.Vessel != nil && f.Vessel.Hidden || f.Tether != nil && f.Tether.Hidden
+	if !hidden && !(p.exalted && changing) {
+		b.planned, _ = step.(settler)
 	}
 	if p.exalted {
-		step = &exaltedStep{planned: step, at: p.pointer("exalted")}
+		b.performer = &exaltedStep{planned: step, at: p.pointer("exalted")}
 	}
-	return &f, &builtInSubject{performer: step, aspect: p.opts.Aspect}
+	return &f, b
 }
 
 // settler is a step that can tell, once performed, whether it still has
@@ -99,12 +105,27 @@ type settler interface {
 // against the machine, which must find nothing left to change.
 type builtInSubject struct {
 	performer
-	aspect string
+	aspect  string
+	index   int     // of the subject among the rite's
+	planned settler // plans it anew; nil when the invoker may not read it, or the exalted servitor proves it
+	idle    bool    // it bore its omen already, and is never set
+	begun   bool
+}
+
+// drifted reports whether the subject bears its omen no more. One that
+// cannot be planned anew is not known to have drifted.
+func (s *builtInSubject) drifted() bool {
+	if s.planned == nil {
+		return false
+	}
+	unsettled, err := s.planned.unsettled()
+	return err == nil && unsettled
 }
 
 func (s *builtInSubject) wrapped() performer { return s.performer }
 
 func (s *builtInSubject) perform(ctx context.Context) error {
+	s.begun = true
 	if err := s.performer.perform(ctx); err != nil {
 		return err
 	}
@@ -135,12 +156,17 @@ func (t *tethered) unsettled() (bool, error) {
 	return c.Changed(), err
 }
 
-// changed names the subjects of deeds set and proven, in written order;
-// never nil. Observances are no subjects.
-func changed(deeds []Deed) []string {
+// changed names the subjects of deeds set and proven, in the order performed;
+// never nil. Observances are no subjects, and a machine-spirit that showed
+// its omen before and at its turn was not changed.
+func (inv *Invocation) changed(deeds []Deed) []string {
+	same := map[string]bool{}
+	for _, s := range inv.spirits {
+		same[s.v.Subject] = !s.begun && slices.Contains(s.before.Aspects, inv.opts.Aspect)
+	}
 	names := []string{}
 	for _, d := range deeds {
-		if d.Heresy == nil && d.Subject != "" {
+		if d.Heresy == nil && d.Subject != "" && !same[d.Subject] {
 			names = append(names, d.Subject)
 		}
 	}

@@ -168,8 +168,8 @@ func (c *crier) begin(step performer) {
 	w.Begin(step.verse(), c.done+1, c.steps)
 }
 
-// fell proclaims the failure of step with the outcome of its reversions.
-func (c *crier) fell(step performer, out Outcome) {
+// fell proclaims the failure of the step v with the outcome of its reversions.
+func (c *crier) fell(v Verse, out Outcome) {
 	if c == nil {
 		return
 	}
@@ -177,7 +177,7 @@ func (c *crier) fell(step performer, out Outcome) {
 	if out.Fell != nil && out.Fell.Heresy != nil {
 		heresy = out.Fell.Heresy.Error()
 	}
-	c.proclaim(Failure, c.done+1, step.verse(), heresy, &out)
+	c.proclaim(Failure, min(c.done+1, max(c.steps, 1)), v, heresy, &out)
 }
 
 func (c *crier) proclaim(t Tidings, step int, v Verse, heresy string, out *Outcome) {

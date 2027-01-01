@@ -508,18 +508,20 @@ cogitator the tidings are shown in the cogitator itself.
    subject: its introits not yet spoken, then the subject is set, then it is
    **proven**: read again, it must bear the omen commanded (a mute reading
    is a fall); then its recessionals, should it be their last changing
-   subject. Unchanged subjects speak nothing. Once all is set, every
-   machine-spirit is read once more: a rite triumphs only when **every**
-   subject bears its omen at the end, and one that another undid is a fall.
+   subject. Unchanged subjects speak nothing. Once all is set, every subject
+   is read once more: a rite triumphs only when **every** subject bears its
+   omen at the end, and one that another undid is a fall. A machine-spirit
+   that can no longer be read then was proven when it was set, and is no fall.
 5. **Restoration.** Should a setting, a proof or an observance fall,
-   everything performed is undone in reverse order, the fallen one included,
-   and whatever it swayed is restored after it:
+   everything performed is undone in reverse order, the fallen one included:
    a sanctum, transcription or tether is restored exactly as it was found (a
    vessel the rite brought into being is struck); a machine-spirit is set
    anew to the omen read before, and proven again (one that could not be
    read is set to the omen of the former aspect, and with no former aspect
    it cannot be restored); an observance speaks its `reversion`. A failing
-   restoration does not halt the others. An interrupt from the terminal
+   restoration does not halt the others. Then every machine-spirit is read
+   once more, and whatever still differs from before the invocation is
+   restored. An interrupt from the terminal
    (Ctrl-C) or SIGTERM halts and reverts the invocation the same way; a
    hangup does not.
 6. **Verdict.** `triumph` (every change performed and proven), `reverted`
@@ -644,8 +646,10 @@ An incantation, of an observance or an edict, bids one in place of `words`:
   settings, unless the subject writes its own `patience` for both.
 * **Sway.** One machine-spirit may change what another shows: recalling a
   preset brings its own mutes. The lexicon tells which sway which, so the
-  order of your subjects does not matter: the preset is set first and the mute
-  after it, even when the mute was right before. An incantation of an
+  order of your subjects does not matter: the preset is set first, then the
+  mute is read anew and set if it needs to be, even when it was right before.
+  (Only a subject that opens or closes the way to the others, such as a
+  connection, is written first or last.) An incantation of an
   observance is spoken where it is written; should it undo a subject, the
   rite falls.
 * **Consent.** Some deeds have a price, such as the loss of what was never

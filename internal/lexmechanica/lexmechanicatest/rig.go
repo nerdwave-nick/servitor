@@ -30,7 +30,8 @@ type Rig struct {
 // "heard". A recall of a preset while "unsaved" stands asks for consent,
 // and "fell" makes the next enact of a mute fall once it is done. While
 // "brings" stands, a recalled preset brings the scene C and its own mutes, off,
-// and a scene its own mute of 2B, off.
+// and a scene its own mute of 2B, off. While "lends" stands, the row 2B is in
+// the preset 5 alone.
 const litany = `#!/bin/sh
 hall='HALL'
 echo "$*" >> "$hall/heard"
@@ -45,6 +46,10 @@ ask() {
   exit 4
 }
 brought() { [ ! -e "$hall/brings" ] || for s; do echo "${s#*=}" > "$hall/${s%%=*}"; done; }
+lend() {
+  [ -e "$hall/lends" ] || return 0
+  if [ "$1" = 5 ]; then echo off > "$hall/mute-2B"; else rm -f "$hall/mute-2B"; fi
+}
 case "$spirit $verb" in
 "scene scan" | "level scan" | "preset scan") cat "$hall/$spirit" ;;
 "scene enact") printf '%s\n' "$1" > "$hall/scene"; brought mute-2B=off ;;
@@ -54,7 +59,7 @@ case "$spirit $verb" in
   printf '%s\n' "$2" > "$hall/mute-$1"
   [ -e "$hall/fell" ] && { rm "$hall/fell"; echo 'rig: the line is dead' >&2; exit 3; }
   exit 0 ;;
-"preset enact") ask; printf '%s\n' "$1" > "$hall/preset"; brought scene=C mute-1A=off mute-2B=off ;;
+"preset enact") ask; printf '%s\n' "$1" > "$hall/preset"; brought scene=C mute-1A=off mute-2B=off; lend "$1" ;;
 "preset next") ask; printf '%s\n' "$(( $(cat "$hall/preset") + 1 ))" > "$hall/preset"; brought scene=C mute-1A=off mute-2B=off ;;
 "pulse enact") printf '%s\n' "$1" > "$hall/pulse" ;;
 *) exit 2 ;;

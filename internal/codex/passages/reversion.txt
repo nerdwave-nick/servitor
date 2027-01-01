@@ -31,6 +31,10 @@ a lexmechanic that changed nothing: one that asked for consent, or was never
 awakened. The machine-spirit of a lexmechanic is restored to whatever omen it
 was read to show, be it declared or not.
 
+Once everything is undone, every machine-spirit is read once more, and one that
+still differs from before the invocation is restored: a subject or observance
+may have swayed it, though it was never set itself.
+
 Exalted subjects, observances and verses are reverted by the exalted servitor
 alone, in their place among the common reversions: the servitor bids it
 revert each in its turn, naming the omen a machine-spirit is to be restored

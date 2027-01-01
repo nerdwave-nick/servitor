@@ -23,12 +23,13 @@ type readSpirit struct {
 	// scan keeps what it printed, which no aspect fits.
 	omen    string
 	aspects []string // the aspects it fits, in the order of the rite's; none when mute
+	heard   bool     // whether its auspex gave an answer, be it an undeclared omen
 	lament  string   // what a lexmechanic told of why it could not read it
 }
 
 // reading is r as an invocation hears it.
 func (r readSpirit) reading() invocation.Reading {
-	return invocation.Reading{Omen: r.omen, Aspects: r.aspects, Lament: r.lament}
+	return invocation.Reading{Omen: r.omen, Aspects: r.aspects, Heard: r.heard, Lament: r.lament}
 }
 
 // hearing is the auspex of one machine-spirit, rendered and ready to be
@@ -222,14 +223,14 @@ func (h hearing) scanned(ctx context.Context, places Places) readSpirit {
 		shown = strings.Fields(read)
 		for _, word := range shown {
 			if !slices.Contains(h.aspects, word) {
-				return readSpirit{omen: read}
+				return readSpirit{omen: read, heard: true}
 			}
 		}
 	}
 	if r := h.fits(shown); len(r.aspects) > 0 {
 		return r
 	}
-	return readSpirit{omen: read} // mute, yet what it printed is kept for the tidings
+	return readSpirit{omen: read, heard: true} // mute, yet what it printed is kept for the tidings
 }
 
 // tried speaks every trial at once: the omens whose trial ends with the
@@ -269,7 +270,7 @@ func (h hearing) tried(ctx context.Context, places Places) readSpirit {
 // fits is the reading of a machine-spirit showing the omens shown: every
 // aspect whose omen is among them, and the omen read when it is one.
 func (h hearing) fits(shown []string) readSpirit {
-	var r readSpirit
+	r := readSpirit{heard: true}
 	for _, aspect := range h.aspects {
 		if slices.Contains(shown, h.omens[aspect]) {
 			r.aspects = append(r.aspects, aspect)

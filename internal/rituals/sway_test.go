@@ -51,7 +51,7 @@ func TestSway_TheWholeTargetHoldsAtTheEnd(t *testing.T) {
 		if err != nil || len(res.Foresight) != 4 || res.Foresight[0].Subject != "preset" || res.Foresight[3].Subject != "microphone" {
 			t.Fatalf("%s: foreseen %+v, %v", name, res.Foresight, err)
 		}
-		if before[1] == "on" && (res.Foresight[3].Plan.Swayed == "" || res.Foresight[3].Speech == nil) {
+		if before[1] == "on" && (res.Foresight[3].Plan.Swayed == "" || !res.Foresight[3].Plan.Changing || res.Foresight[3].Speech == nil) {
 			t.Errorf("%s: the foresight tells not that the microphone is set anew: %+v", name, res.Foresight[3].Plan)
 		}
 		rig.Heard()
@@ -61,6 +61,9 @@ func TestSway_TheWholeTargetHoldsAtTheEnd(t *testing.T) {
 		stands(t, rig, "5", "B", "on")
 		if got := enacts(rig); !slices.Equal(got, []string{"preset enact 5", "scene enact B", "mute enact 2B on"}) {
 			t.Errorf("%s: bidden in the order %q", name, got)
+		}
+		if !slices.Equal(res.Outcome.Changed, []string{"preset", "scene", "microphone"}) && before[1] == "off" {
+			t.Errorf("%s: changed %q", name, res.Outcome.Changed)
 		}
 		// Nothing differs: nothing is set.
 		if res, err = invoke(t, fx, "show", "live", false); err != nil || len(res.Outcome.Changed) != 0 || len(enacts(rig)) != 0 {

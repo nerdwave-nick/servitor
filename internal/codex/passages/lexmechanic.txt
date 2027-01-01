@@ -29,8 +29,9 @@ that bids one may be exalted.
 
 One machine-spirit may sway another: a preset recalled brings its own mutes.
 The lexicon tells which sway which, and the servitor sets each subject after
-those that sway it, in whatever order you wrote them, even one that bore its
-omen before. A fall restores them in that order too.
+those that sway it, in whatever order you wrote them. It reads each anew when
+its turn comes, even one that bore its omen before, and sets it only if it
+must.
 
 Some deeds have a price, such as the loss of what was never saved. Then a
 lexmechanic asks for its master's consent and changes nothing, and the

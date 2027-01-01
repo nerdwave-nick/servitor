@@ -59,6 +59,12 @@ func (p *preflight) observances() map[string]performer {
 // ordain sets the subjects examined in order, and the observances ready
 // around those that change.
 func (inv *Invocation) ordain(order []int, subjects []examined, ready map[string]performer) {
+	inv.steps, inv.foresight = inv.ordained(order, subjects, ready)
+}
+
+// ordained are the steps and the foresight of the subjects set in order.
+func (inv *Invocation) ordained(order []int, subjects []examined, ready map[string]performer) (steps []performer,
+	foresight []Foresight) {
 	r, opts := inv.rite, inv.opts
 	last := map[string]int{} // of each recessional: the last changing subject naming it
 	for _, i := range order {
@@ -76,8 +82,8 @@ func (inv *Invocation) ordain(order []int, subjects []examined, ready map[string
 			return
 		}
 		spoken[name] = true
-		inv.steps = append(inv.steps, step)
-		inv.foresight = append(inv.foresight, step.foresee())
+		steps = append(steps, step)
+		foresight = append(foresight, step.foresee())
 	}
 	for _, i := range order {
 		sub := subjects[i]
@@ -87,18 +93,19 @@ func (inv *Invocation) ordain(order []int, subjects []examined, ready map[string
 			}
 		}
 		if sub.foresight != nil {
-			inv.foresight = append(inv.foresight, *sub.foresight)
+			foresight = append(foresight, *sub.foresight)
 		}
 		if sub.step == nil {
 			continue
 		}
-		inv.steps = append(inv.steps, sub.step)
+		steps = append(steps, sub.step)
 		for _, name := range r.Subjects[i].Recessional {
 			if last[name] == i {
 				speak(name)
 			}
 		}
 	}
+	return steps, foresight
 }
 
 // admits reports whether the guards of o admit an invocation into aspect

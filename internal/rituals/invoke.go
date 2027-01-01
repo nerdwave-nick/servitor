@@ -230,6 +230,11 @@ func (s *Servitor) prepare(r *librarium.Rite, p Petition, inscriptions map[strin
 			read.At = s.now()
 			return read
 		}
+		res.Options.Seer = func(ctx context.Context, i int) invocation.Reading {
+			read := augury.SeeSubject(ctx, r, i, opts)
+			read.At = s.now()
+			return read
+		}
 	}
 	inv, err := invocation.Prepare(r, res.Options)
 	res.Foresight = inv.Foresee()

@@ -40,12 +40,12 @@ func TestInvokeII_TrialsProveWhatTheScanReads(t *testing.T) {
 			spoken: "scan trial-loud", fan: "loud", omen: "loud"},
 		{name: "the trial fails while the scan would print the omen", shows: "quiet", aspect: "on",
 			verdict: invocation.Reverted, heresy: `the subject "fan" shows the omen "quiet"; "loud" was commanded`,
-			spoken: "scan trial-loud trial-loud", fan: "quiet", omen: "quiet"},
+			spoken: "scan trial-loud trial-loud scan", fan: "quiet", omen: "quiet"},
 		{name: "an omen without a trial is proven when every trial fails", shows: "loud", aspect: "off",
 			verdict: invocation.Triumph, spoken: "scan trial-loud", fan: "quiet", omen: "quiet"},
 		{name: "an omen without a trial falls when a trial holds", shows: "loud", holds: true, aspect: "off",
 			verdict: invocation.Reverted, heresy: `the subject "fan" shows the omen "loud"; "quiet" was commanded`,
-			spoken: "scan trial-loud trial-loud", fan: "loud", omen: "loud"},
+			spoken: "scan trial-loud trial-loud scan", fan: "loud", omen: "loud"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			fx := newFixture(t)

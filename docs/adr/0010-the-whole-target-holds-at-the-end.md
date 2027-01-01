@@ -15,31 +15,45 @@ carries no meaning, and the declared target holds at the end of a triumph.
 
 - **The lexicon of a lexmechanic declares sway** (lexmechanic ADR 0007): which
   machine-spirits may change the omens of which others, never in a circle.
-- **A subject is set after those that sway it**, else in written order.
-- **A swayed subject is set whenever one that sways it changes**, even if it
-  showed its omen before. Enacting an omen already shown changes nothing, by the
-  contract of lexmechanics, and its observances are spoken as for any change.
-- **Restoration follows the same order**, and includes swayed subjects whose own
-  turn never came.
-- **Once all is set, every machine-spirit is proven once more**, of a lexmechanic
-  or not. One that no longer shows its omen is a fall, and everything is
-  restored. This catches what nobody declared: an observance, an ordinary
-  machine-spirit, another hand.
+- **A subject is set after those that sway it**, else in written order. One that
+  showed its omen before is planned as changing when a changing one sways it.
+- **A lexmechanic's subject is read again when its turn comes.** It is set only
+  if it does not show its omen then, and what it shows then is what its own
+  reversion restores.
+- **Once all is set, every subject is proven once more**, whatever its
+  designation. One that bears another omen is a fall. One that can no longer be
+  read is not: it was proven when it was set, and a rite may end by letting go of
+  its device.
+- **A fall is undone in two phases.** First every step is reverted in strict
+  reverse order, each to what it showed at its turn, where it was set: a mute set
+  in scene B is lifted in scene B, before scene A returns. Then every
+  machine-spirit is read once more, and what still differs from before the
+  invocation is restored, each after those that sway it. That covers what an
+  observance, another subject or the first phase itself changed.
+- **What cannot be restored is told**, and the verdict is `faltered`: a vessel this
+  invocation never wrote, whose former scripture it therefore did not keep, and
+  an exalted subject the exalted servitor did not set itself.
+- **Exalted deeds keep their written order.** The exalted servitor performs in no
+  other (ADR 0008), so a rite in which sway would turn exalted deeds about is
+  refused in the pre-flight, which says what to write first.
 
 ## Considered options
 
 - **Setting again whatever drifted, until all holds.** It hides quarrels between
   subjects, touches the device more than once, and its end is not foreseeable.
-- **Reading each subject again at its turn.** It misses a subject written before
-  the one that sways it.
+- **Restoring in the order of sway at once**, instead of in two phases. It gives a
+  value set in one scene or preset back in another.
 
 ## Consequences
 
 - Foresight shows the order in which subjects will be set, and tells which are
-  set only for being swayed.
-- Every invocation that changes something reads its machine-spirits once more at
-  the end, all but the one set last. An exalted auspex is not heard again.
-- Two subjects that undo each other now make the rite fall, where it triumphed
-  before and the next augury read it corrupted.
-- An incantation in an observance is spoken where it is written, even if its
-  machine-spirit sways subjects set before it. The last proof then tells.
+  weighed anew only for being swayed. Their observances are spoken although, in
+  the end, they may not need to be set.
+- Every invocation that changes something reads its subjects once more at the
+  end, all machine-spirits together. A privileged auspex is not heard again, and
+  an exalted vessel is proven by the exalted servitor's own write.
+- Two subjects that undo each other, or an observance that undoes a subject, now
+  make the rite fall, where it triumphed before.
+- A machine-spirit that makes others readable or unreadable, such as a connection,
+  cannot express that as sway, for it depends on its omen: write it first when it
+  opens the way, and last when it closes it.
