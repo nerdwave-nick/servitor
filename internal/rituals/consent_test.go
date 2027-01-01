@@ -48,7 +48,7 @@ func TestConsent_IsAskedBeforeAnythingIsTouched(t *testing.T) {
 		rig.Set("unsaved", "")
 		m := &master{consents: consents}
 		res, err := asking(fx, "show", m, Petition{})
-		if len(m.asked) != 1 || len(m.asked[0]) != 1 || m.asked[0][0].Words != discards || !slices.Equal(m.asked[0][0].Askers, []string{"preset"}) {
+		if len(m.asked) != 1 || len(m.asked[0]) != 1 || m.asked[0][0].Words != discards || !slices.Equal(m.asked[0][0].Askers, []string{"subject preset"}) {
 			t.Fatalf("asked %+v", m.asked)
 		}
 		if consents {
@@ -210,6 +210,20 @@ func TestConsent_TheSameWordsOfAnotherAreAskedAnew(t *testing.T) {
 	m = &master{consents: true}
 	if _, err := asking(fx, "advance", m, Petition{}); err != nil || len(m.asked) != 2 || !slices.Equal(m.asked[1][0].Askers, []string{"verse 3"}) {
 		t.Errorf("asked %+v, %v", m.asked, err)
+	}
+}
+
+// A subject and an observance of one name are two askers.
+func TestConsent_AnObservanceSharingTheNameOfASubjectAsksForItself(t *testing.T) {
+	fx, rig := enlisted(t)
+	fx.rite("stage", `{"pattern": "Mark II", "aspects": [{"name": "live", "introit": ["preset"]}, "idle"], "subjects": [
+	  {"name": "preset", "designation": "machine-spirit", "lexmechanic": "rig", "spirit": ["preset"], "omens": {"live": "7", "idle": "1"}}],
+	  "observances": [{"name": "preset", "designation": "incantation", "lexmechanic": "rig", "spirit": ["pulse", "enact", "ERASE"]}]}`)
+	rig.Set("unsaved", "")
+	m := &master{consents: true}
+	res, err := asking(fx, "stage", m, Petition{Aspect: "live"})
+	if err != nil || len(m.asked) != 2 || !slices.Equal(m.asked[1][0].Askers, []string{"observance preset"}) {
+		t.Errorf("asked %+v, %v, %+v", m.asked, err, res.Outcome)
 	}
 }
 

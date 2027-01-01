@@ -214,13 +214,14 @@ func lastLine(said string) string {
 	return said[strings.LastIndex(said, "\n")+1:]
 }
 
-// asking names who asks: the subject, the observance, or the verse.
+// asking names who asks: the subject, the observance, or the verse. A subject
+// and an observance may share one name, so it tells which of them it is.
 func asking(v Verse) string {
 	switch {
 	case v.Subject != "":
-		return v.Subject
+		return "subject " + v.Subject
 	case v.Observance != "":
-		return v.Observance
+		return "observance " + v.Observance
 	}
 	return fmt.Sprintf("verse %d", v.Number)
 }

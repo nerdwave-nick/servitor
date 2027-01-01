@@ -61,7 +61,7 @@ func TestInvoke_AsksForConsent(t *testing.T) {
 			rig.Set("unsaved", "")
 			e.addRite("rites/recall.json", `{"pattern": "Mark II", "aspects": ["five", "two"], "subjects": [
 			  {"name": "preset", "designation": "machine-spirit", "lexmechanic": "rig", "spirit": ["preset"], "omens": {"five": "5", "two": "2"}}]}`)
-			if out := e.mustRun("invoke", "recall", "five", "--foresee"); !strings.Contains(out, "consent will be asked for preset: Recalling discards") {
+			if out := e.mustRun("invoke", "recall", "five", "--foresee"); !strings.Contains(out, "consent will be asked for subject preset: Recalling discards") {
 				t.Errorf("foreseen:\n%s", out)
 			}
 			_, errOut, code := e.run(append([]string{"invoke", "recall", "five"}, tc.runes...)...)

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"syscall"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -80,7 +81,7 @@ func TestConsent_AHangupWhileAskedRefuses(t *testing.T) {
 func TestConsent_NothingUnreadIsConsentedTo(t *testing.T) {
 	h, rig := withRecall(t)
 	h.send(tea.WindowSizeMsg{Width: 40, Height: 10})
-	h.m.screen.(*consentScreen).read = false
+	h.m.screen.(*consentScreen).read = time.Time{}
 	h.keys("y")
 	if _, asked := h.m.screen.(*consentScreen); !asked || rig.Get("preset") != "2" {
 		t.Fatal("y was heeded though nothing could be read")
@@ -100,6 +101,41 @@ func TestConsent_NothingUnreadIsConsentedTo(t *testing.T) {
 	if rig.Get("preset") != "3" {
 		t.Errorf("preset %s", rig.Get("preset"))
 	}
+}
+
+// A key pressed before the question could be seen consents to nothing.
+func TestConsent_AKeyPressedTooSoonIsNotHeeded(t *testing.T) {
+	h, rig := withRecall(t)
+	h.m.glance = time.Hour
+	h.keys("y")
+	if _, asked := h.m.screen.(*consentScreen); !asked || rig.Get("preset") != "2" {
+		t.Fatal("y was heeded at once")
+	}
+	h.m.glance = 0
+	h.keys("y")
+	h.await()
+	if rig.Get("preset") != "3" {
+		t.Errorf("preset %s", rig.Get("preset"))
+	}
+}
+
+// Foreseeing what takes its time holds nothing up, and is turned back from.
+func TestForesee_ASlowLexmechanicHoldsNothingUp(t *testing.T) {
+	h, rig := newHarness(t), lexmechanicatest.New(t)
+	t.Setenv("SERVITOR_STATE", rig.State)
+	rig.Set("slow", "")
+	h.writeRite("advance", `{"pattern": "Mark II", "edict": true, "liturgy": [
+	  {"designation": "incantation", "lexmechanic": "rig", "spirit": ["preset", "next"]}]}`)
+	h.keys("r", "/")
+	h.typeText("advance")
+	h.keys("enter", "enter")
+	h.hasty = true
+	h.keys("p")
+	h.mustShow("It is being foreseen")
+	h.keys("esc")
+	h.mustShow("Press enter once more to proclaim it")
+	h.next() // what was foreseen in vain is not shown
+	h.mustShow("Press enter once more to proclaim it")
 }
 
 func TestConsent_CtrlCWhileAskedHalts(t *testing.T) {

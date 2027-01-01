@@ -1,7 +1,6 @@
 package tui
 
 import (
-	"context"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -69,11 +68,8 @@ func (s *proclaimScreen) update(m *model, msg tea.Msg) (screen, tea.Cmd) {
 
 // foresee shows what proclaiming the edict would do; nothing is performed.
 func (s *proclaimScreen) foresee(m *model) screen {
-	res, err := m.s.Invoke(context.Background(),
-		rituals.Petition{Rite: s.rite.Name, Runes: runesOf(s.form), Foresee: true})
-	ts := newTextScreen("Foresight of the edict "+s.rite.Name, m.foresight(res, err))
-	ts.back = s
-	return ts
+	return m.foresee("Foresight of the edict "+s.rite.Name,
+		rituals.Petition{Rite: s.rite.Name, Runes: runesOf(s.form)}, s)
 }
 
 func (s *proclaimScreen) view(m *model) string {
