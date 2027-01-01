@@ -310,9 +310,11 @@ func TestSuggest_RanksTheWordBeforeWhatIsSaidOfIt(t *testing.T) {
 			t.Errorf("%s: chosen %d, doubt %v", typed, num.at, num.doubt())
 		}
 	}
-	num.input.SetValue("loud")
-	if num.typed(); num.doubt() == nil {
-		t.Error("a word among numbers was not doubted")
+	for _, typed := range []string{"loud", "inf", "0x10"} {
+		num.input.SetValue(typed)
+		if num.typed(); num.doubt() == nil {
+			t.Errorf("%s among numbers was not doubted", typed)
+		}
 	}
 	// What is only said of an offer never takes the place of what was typed.
 	fl.offers = []offer{{"scene", "the mute of a scene"}}

@@ -166,10 +166,10 @@ func (fl *field) typed() {
 	}
 }
 
-// numeric reports whether word is a number.
+// numeric reports whether word is a number written in digits.
 func numeric(word string) bool {
 	_, err := strconv.ParseFloat(word, 64)
-	return err == nil
+	return err == nil && !strings.ContainsFunc(word, func(r rune) bool { return (r < '0' || r > '9') && !strings.ContainsRune("+-.", r) })
 }
 
 // chosen is the offer enter would take; ok is false when none matches.
