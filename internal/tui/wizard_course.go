@@ -18,10 +18,13 @@ func (w *wizard) pages() []pageKind {
 		pages = append(pages, pageFurther)
 	}
 	if w.station == stationObservances {
+		if w.spokenOnce() == "" {
+			return append(pages, pageGuards)
+		}
 		return append(pages, pageAspect, pageGuards)
 	}
 	pages = append(pages, pageOmens)
-	if w.work.kind == kindMachineSpirit {
+	if w.work.kind == kindMachineSpirit && w.work.bidding == nil {
 		pages = append(pages, pageAuspex, pageEnact)
 	}
 	if len(w.d.observances) > 0 {
@@ -101,7 +104,7 @@ func (w *wizard) courseHeading(m *model) string {
 	}
 	page := pageNames[w.page]
 	if w.page == pageAspect {
-		page = w.varying()[0][1]
+		page = w.spokenOnce()
 	}
 	k := w.work.kind
 	head = t.bold.Render(head) + t.dim.Render("  ·  ") + t.accent.Render(kindGlyph(k)+" "+kindKey(k)) +
@@ -111,7 +114,10 @@ func (w *wizard) courseHeading(m *model) string {
 	if w.page == pageEssence {
 		words = "Its omens, the mark each aspect leaves upon it, are written on the page of omens."
 		if w.station == stationObservances {
-			words = "Its " + w.varying()[0][1] + " is spoken on a page that follows."
+			words = "Its " + w.spokenOnce() + " is spoken on a page that follows."
+		}
+		if b := w.work.bidding; b != nil {
+			words = "It bids a lexmechanic, as its scripture writes: " + b.String()
 		}
 	}
 	if words != "" {

@@ -4,9 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -59,6 +61,28 @@ type Utterance struct {
 	// Summoned, when set, is told the process group of the command once it
 	// is awakened, so that whatever it leaves behind may be slain later.
 	Summoned func(pgid int)
+	// Answer, when set, hears what the command speaks on its standard output
+	// alone, apart from its laments.
+	Answer io.Writer
+}
+
+// DeathMark is how a command ended that ended by itself, yet not in triumph.
+type DeathMark struct{ Mark int }
+
+func (d *DeathMark) Error() string {
+	return fmt.Sprintf("it ended bearing the death-mark %d, a sign that its work was not done", d.Mark)
+}
+
+// shared is an echo spoken to by more than one voice at once.
+type shared struct {
+	mu sync.Mutex
+	echo
+}
+
+func (s *shared) Write(p []byte) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.echo.Write(p)
 }
 
 // Utter speaks u to its end, as every command of a rite is spoken, and
@@ -72,8 +96,11 @@ func Utter(halt context.Context, u Utterance) (string, error) {
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: !u.Session, Setsid: u.Session}
 	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
 	cmd.WaitDelay = linger
-	var out echo
+	var out shared
 	cmd.Stdout, cmd.Stderr = &out, &out
+	if u.Answer != nil {
+		cmd.Stdout = io.MultiWriter(&out, u.Answer)
+	}
 	err := cmd.Start()
 	if err == nil {
 		if u.Summoned != nil {
@@ -81,6 +108,8 @@ func Utter(halt context.Context, u Utterance) (string, error) {
 		}
 		err = cmd.Wait()
 	}
+	out.mu.Lock()
+	defer out.mu.Unlock()
 	return string(out.b), u.judge(ctx, err)
 }
 
@@ -96,7 +125,7 @@ func (u Utterance) judge(ctx context.Context, err error) error {
 	case err == nil, errors.Is(err, exec.ErrWaitDelay):
 		return nil
 	case errors.As(err, &exit) && exit.Exited():
-		return fmt.Errorf("it ended bearing the death-mark %d, a sign that its work was not done", exit.ExitCode())
+		return &DeathMark{exit.ExitCode()}
 	case errors.As(err, &exit):
 		if ws, ok := exit.Sys().(syscall.WaitStatus); ok && ws.Signaled() {
 			return fmt.Errorf("it was struck down by the signal %q before it could end", ws.Signal())

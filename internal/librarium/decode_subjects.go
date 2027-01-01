@@ -163,11 +163,17 @@ func (s stepDecoder) machineSpirit() *MachineSpirit {
 		}
 	}
 	k := omenKeying(s.what, declared)
+	if m, ok := s.fs.get("patience"); ok {
+		ms.Patience = d.patience(m.val, s.field("patience"))
+	}
+	if ms.Bidding = s.bidding("auspex", "enact", "tongue", "relics"); ms.Bidding != nil {
+		return ms
+	}
 	if m, ok := s.fs.get("auspex"); ok {
 		ms.Auspex = s.spiritAuspex(m.val, k)
 	}
 	if m, ok := s.required("enact", "a machine-spirit that cannot be set belongs in no rite — write under "+
-		"\"enact\" the words that set it into each omen"); ok {
+		"\"enact\" the words that set it into each omen, or name the \"lexmechanic\" that knows it"); ok {
 		sc := d.scope
 		sc.Omen = true
 		restore := d.within(sc)
@@ -177,10 +183,57 @@ func (s stepDecoder) machineSpirit() *MachineSpirit {
 	if m, ok := s.fs.get("tongue"); ok {
 		ms.Tongue, _ = d.word(m.val, s.field("tongue"))
 	}
-	if m, ok := s.fs.get("patience"); ok {
-		ms.Patience = d.patience(m.val, s.field("patience"))
-	}
 	return ms
+}
+
+// bidding reads what a lexmechanic is bidden to do; nil when none is named.
+// The keys displaced tell what it does by itself, and may not stand beside
+// it.
+func (s stepDecoder) bidding(displaced ...string) *Bidding {
+	d := s.d
+	spirit, hasSpirit := s.fs.get("spirit")
+	m, ok := s.fs.get("lexmechanic")
+	if !ok {
+		if hasSpirit {
+			d.heresy(spirit.key, "%s names a \"spirit\", yet no \"lexmechanic\" that knows it — name the lexmechanic, or "+
+				"strike the spirit", s.what)
+		}
+		return nil
+	}
+	b := &Bidding{}
+	if b.Lexmechanic, ok = d.word(m.val, s.field("lexmechanic")); ok && !ValidName(b.Lexmechanic) {
+		d.heresy(m.val, "%q is no fit name for a lexmechanic: it must begin with a letter or digit and continue only "+
+			"with letters, digits, '.', '_' or '-'", b.Lexmechanic)
+	}
+	if s.exalted {
+		e, _ := s.fs.get("exalted")
+		d.heresy(e.key, "%s is exalted, yet it bids a lexmechanic: a lexmechanic is awakened with its invoker's own "+
+			"authority alone — strike \"exalted\", or write the words yourself", s.what)
+	}
+	for _, key := range displaced {
+		if w, ok := s.fs.get(key); ok {
+			d.heresy(w.key, "%s bids the lexmechanic %q, which needs no %q: it knows by itself how this is done — "+
+				"strike the key, or strike \"lexmechanic\" and \"spirit\"", s.what, b.Lexmechanic, key)
+		}
+	}
+	if !hasSpirit {
+		d.heresy(s.v, "%s names the lexmechanic %q, yet no \"spirit\" of it — write the machine-spirit and whatever "+
+			"follows its name, such as [\"mute\", \"2B\"]", s.what, b.Lexmechanic)
+		return b
+	}
+	arr, ok := spirit.val.Value.(*hujson.Array)
+	if !ok {
+		d.wrongForm(spirit.val, s.field("spirit"), "a list of words")
+		return b
+	}
+	if len(arr.Elements) == 0 {
+		d.heresy(spirit.val, "%s is empty; its first word must name a machine-spirit of the lexmechanic", s.field("spirit"))
+	}
+	for i := range arr.Elements {
+		w, _ := d.templated(&arr.Elements[i], fmt.Sprintf("word %d of %s", i+1, s.field("spirit")), false)
+		b.Spirit = append(b.Spirit, w)
+	}
+	return b
 }
 
 // spiritAuspex reads the auspex of a machine-spirit: its scan, its trials

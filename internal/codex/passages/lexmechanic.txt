@@ -1,0 +1,44 @@
+A program that holds dominion over one thing and knows its own rites
+
+A lexmechanic is a program apart from the servitor that holds dominion over
+one thing — a device, a daemon, a mode of the machine — and can recite its
+own lexicon: the machine-spirits it knows, the facets that tell them apart,
+the omens they show and the incantations they answer to. Name one under
+"lexmechanic" and a machine-spirit needs neither "auspex" nor "enact", and an
+incantation no "words": the "spirit" beside it tells what is bidden, and the
+lexmechanic knows by itself how it is done.
+
+A lexmechanic must first be enlisted: speak "<lexmechanic> lex enlist", and it
+writes its lexicon, the path of its binary and the sigil of that binary to
+lexmechanics/<name>.json where the servitor keeps its slates ($SERVITOR_STATE, else
+$XDG_STATE_HOME/servitor, else ~/.local/state/servitor). "lex delist" takes it
+away again. The inquisition judges every scripture against the lexicon and
+awakens nothing for it: a machine-spirit, facet, omen or incantation the
+lexmechanic does not know is heresy.
+
+The servitor never awakens a binary that is no longer the one enlisted. Should
+it be altered, its subjects are mute and its invocations forbidden, until you
+bid it enlist anew. Do so after every renewal of the lexmechanic.
+
+It is awakened directly, never through a tongue: every word is handed over
+exactly as written, in the hall of the rite and with the environment of its
+incantations. Its scan may labour for 5s, and what it is bidden for the
+servitor's own patience, unless the "patience" beside it says otherwise. A
+lexmechanic is awakened with its invoker's own authority alone, so nothing
+that bids one may be exalted.
+
+Some deeds have a price, such as the loss of what was never saved. Then a
+lexmechanic asks for its master's consent and changes nothing, and the
+invocation falls, telling the question, and is reverted. Undoing an invocation
+is consent in itself: nobody is asked amid a reversion.
+
+Kindred passages: spirit, machine-spirit, incantation, omens, patience,
+inquisition
+
+Exempla:
+  {"name": "microphone", "designation": "machine-spirit",
+   "lexmechanic": "quad-cortex", "spirit": ["mute", "2B"],
+   "omens": {"focus": "on", "*": "off"}}
+
+  {"designation": "incantation", "lexmechanic": "quad-cortex",
+   "spirit": ["preset", "next"]}

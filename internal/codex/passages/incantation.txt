@@ -40,6 +40,9 @@ Interactive words are unsupported: no terminal is lent to them, neither in
 the cogitator nor when the servitor is roused from a hotkey, and their input
 is empty.
 
+An incantation may instead bid a "lexmechanic" with its "spirit", and then
+holds no "words" (see lexmechanic); its tongue speaks its reversion alone.
+
 An incantation yields no omen. Should the invocation fall, its "reversion" is
 spoken in the same tongue to undo what it did.
 

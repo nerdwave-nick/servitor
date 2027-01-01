@@ -209,7 +209,7 @@ func (s *Servitor) prepare(r *librarium.Rite, p Petition, inscriptions map[strin
 	res *Result) (*invocation.Invocation, error) {
 	env, orders := s.env(), s.Orders()
 	res.Options = invocation.Options{Aspect: p.Aspect, Edict: r.Edict, Inscriptions: inscriptions, Orders: orders,
-		Herald: p.Herald}
+		Env: env, Herald: p.Herald}
 	opts := s.auguryOf(p, inscriptions)
 	if r.Edict {
 		// An edict stands in no aspect to be read: only the inscriptions

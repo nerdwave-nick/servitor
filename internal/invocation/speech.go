@@ -12,6 +12,9 @@ import (
 
 // incantation examines an incantation: its command and its utterance.
 func (p *preflight) incantation(s *librarium.Incantation) performer {
+	if s.Bidding != nil {
+		return p.incantationBidden(s)
+	}
 	words, okWords := p.words(wordsKey(s.Kind()), s.Command)
 	sp, okUtterance := p.utterance(s.Utterance)
 	if !okWords || !okUtterance {
@@ -157,6 +160,7 @@ type speaker struct {
 	v      Verse
 	speech Speech
 	litany bool
+	bidden *bidden // the lexmechanic bidden; nil when the step speaks words of its own
 	dir    string
 	env    []string
 	said   string // what perform uttered
@@ -186,6 +190,10 @@ func (s *speaker) perform(ctx context.Context) error {
 		argv = litanyArgv(sp)
 	}
 	var err error
+	if s.bidden != nil {
+		s.said, _, err = s.bidden.bid(ctx, s.voice(argv))
+		return err
+	}
 	s.said, err = s.voice(argv).speak(ctx)
 	return err
 }

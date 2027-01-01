@@ -23,7 +23,9 @@ func (e *examiner) machine() {
 	for i, step := range e.rite.Liturgy { // an edict's alone
 		switch st := step.(type) {
 		case *librarium.Incantation:
-			e.tongue(i, st.Tongue)
+			if st.Bidding == nil || !st.Reversion.IsZero() {
+				e.tongue(i, st.Tongue)
+			}
 		case *librarium.Litany:
 			e.scroll(i, st)
 			if e.litanyNeedsTongue(st) {

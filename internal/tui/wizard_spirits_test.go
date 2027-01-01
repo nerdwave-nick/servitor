@@ -279,6 +279,53 @@ const everyFormII = `{
   ]
 }`
 
+// biddenII is a rite of pattern Mark II that bids a lexmechanic: as a
+// subject with omens of its own, as one whose aspects are its omens, and in
+// observances with and without further rites.
+const biddenII = `{
+  "pattern": "Mark II",
+  "aspects": ["dark", "light"],
+  "subjects": [
+    {"name": "microphone", "designation": "machine-spirit", "purpose": "the voice", "lexmechanic": "rig",
+     "spirit": ["mute", "2B"], "omens": {"dark": "on", "*": "off"}, "patience": "4s", "introit": ["next"]},
+    {"name": "pulse", "designation": "machine-spirit", "lexmechanic": "rig", "spirit": ["pulse"], "recessional": ["back"]}
+  ],
+  "observances": [
+    {"name": "next", "designation": "incantation", "to": ["dark"], "lexmechanic": "rig", "spirit": ["preset", "next"]},
+    {"name": "back", "designation": "incantation", "lexmechanic": "rig", "spirit": ["preset", "enact", "{{aspect}}"],
+     "tongue": "sh", "patience": "2s", "reversion": "echo undone"}
+  ]
+}`
+
+// TestWizard_AmendAnEdictThatBidsALexmechanic: what is bidden is shown in
+// the liturgy and kept when its verse is amended.
+func TestWizard_AmendAnEdictThatBidsALexmechanic(t *testing.T) {
+	h := newHarness(t)
+	h.writeRite("advance", `{"pattern": "Mark II", "edict": true, "purpose": "onward", "liturgy": [
+	  {"designation": "incantation", "lexmechanic": "rig", "spirit": ["preset", "next"]},
+	  {"designation": "incantation", "lexmechanic": "rig", "spirit": ["scene", "enact", "B"], "reversion": "echo undone"}]}`)
+	before := *h.loadRite("advance")
+	h.keys("r", "/")
+	h.typeText("advance")
+	h.keys("enter", "e")
+	var seen strings.Builder
+	h.throughSubject("rig preset next", &seen)
+	for range 2 {
+		h.keys("enter")
+		h.throughSubject("rig preset next", &seen)
+		h.keys("j")
+	}
+	if !strings.Contains(seen.String(), "Reversion") {
+		t.Errorf("no page showed the reversion:\n%s", seen.String())
+	}
+	h.keys("tab")
+	h.mustShow("is pure", `"lexmechanic": "rig"`)
+	h.keys("enter")
+	if after := h.loadRite("advance"); !after.Equal(&before) {
+		t.Errorf("the edict was altered:\n%+v\n%+v", after, before)
+	}
+}
+
 // throughSubject seals page after page of the subject or observance being
 // amended until its list is shown again, gathering what its pages showed.
 func (h *harness) throughSubject(list string, seen *strings.Builder) {
@@ -309,6 +356,7 @@ func TestWizard_AmendEveryFormOfMarkII(t *testing.T) {
 		{"forms", everyFormII, 5, 4, []string{`Trial of omen "a"`, `Omen "b" is tried by the trial of every other omen`,
 			`Omen "light-1" is enacted by the words of every other omen`, "[✔] yes", "Offerings, one per line",
 			`Spoken out of aspect "light"`, "◆ introit", "Exalted observance"}},
+		{"bidden", biddenII, 2, 2, []string{"rig mute 2B", `Omen`, "as its scripture writes: rig preset next", "Reversion"}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

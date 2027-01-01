@@ -118,7 +118,7 @@ func silence(sub librarium.Subject, a augury.Augury) string {
 	switch {
 	case !spirit:
 		return "mute"
-	case ms.Auspex == nil || ms.Auspex.Exalted:
+	case ms.Bidding == nil && ms.Auspex == nil || ms.Auspex != nil && ms.Auspex.Exalted:
 		return "unread"
 	case a.Auspex == augury.Awaited:
 		return "awaited"

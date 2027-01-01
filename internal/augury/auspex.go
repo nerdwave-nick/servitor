@@ -57,6 +57,8 @@ const (
 // hall with env, slain with its whole process group when patience runs out.
 type speech struct {
 	tongue, words, hall string
+	argv                []string // spoken in place of the words in their tongue, when set
+	lament              *words   // hears what it speaks on its standard error, when set
 	env                 []string
 	patience            time.Duration
 }
@@ -71,7 +73,11 @@ func (sp speech) speak(ctx context.Context, places Places, hear bool) (string, f
 	defer places.give()
 	ctx, cancel := context.WithTimeout(ctx, sp.patience)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, sp.tongue, "-c", sp.words)
+	argv := sp.argv
+	if argv == nil {
+		argv = []string{sp.tongue, "-c", sp.words}
+	}
+	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...)
 	cmd.Dir, cmd.Env = sp.hall, sp.env
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
@@ -79,6 +85,9 @@ func (sp speech) speak(ctx context.Context, places Places, hear bool) (string, f
 	var heard words
 	if hear {
 		cmd.Stdout = &heard
+	}
+	if sp.lament != nil {
+		cmd.Stderr = sp.lament
 	}
 	err := cmd.Run()
 	var exit *exec.ExitError

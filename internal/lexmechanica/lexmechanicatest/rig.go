@@ -1,0 +1,153 @@
+// Package lexmechanicatest enlists a lexmechanic of its own for the trials
+// of other packages: "rig", whose dominion is a hall of plain scriptures.
+package lexmechanicatest
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/nerdwave-nick/lexmechanic"
+	"github.com/nerdwave-nick/nwcli"
+)
+
+// Rig is the enlisted lexmechanic "rig". Each machine-spirit keeps its omen
+// in a scripture of its own within Hall.
+type Rig struct {
+	t      *testing.T
+	State  string // the servitor's state it enlisted in
+	Hall   string
+	Binary string
+}
+
+// litany is the rig. It notes every command it hears in the scripture
+// "heard". A recall of a preset while "unsaved" stands asks for consent,
+// and "fell" makes the next enact of a mute fall once it is done.
+const litany = `#!/bin/sh
+hall='HALL'
+echo "$*" >> "$hall/heard"
+spirit=$1 verb=$2; shift 2
+consent=
+[ "$1" = --consent ] && { consent=yes; shift; }
+[ "$1" = -- ] && shift
+ask() {
+  [ -e "$hall/unsaved" ] && [ -z "$consent" ] || { rm -f "$hall/unsaved"; return 0; }
+  echo 'Recalling discards what was never saved.'
+  echo 'rig: nothing was changed' >&2
+  exit 4
+}
+case "$spirit $verb" in
+"scene scan" | "level scan" | "preset scan") cat "$hall/$spirit" ;;
+"scene enact" | "level enact") printf '%s\n' "$1" > "$hall/$spirit" ;;
+"mute scan") cat "$hall/mute-$1" ;;
+"mute enact")
+  printf '%s\n' "$2" > "$hall/mute-$1"
+  [ -e "$hall/fell" ] && { rm "$hall/fell"; echo 'rig: the line is dead' >&2; exit 3; }
+  exit 0 ;;
+"preset enact") ask; printf '%s\n' "$1" > "$hall/preset" ;;
+"preset next") ask; printf '%s\n' "$(( $(cat "$hall/preset") + 1 ))" > "$hall/preset" ;;
+"pulse enact") printf '%s\n' "$1" > "$hall/pulse" ;;
+*) exit 2 ;;
+esac
+`
+
+// New enlists the rig in a state of its own: the scene A, the level 0.5,
+// the preset 2, and the mutes 1A and 2B off.
+func New(t *testing.T) *Rig {
+	t.Helper()
+	r := &Rig{t: t, State: filepath.Join(t.TempDir(), "state"), Hall: t.TempDir()}
+	r.Binary = filepath.Join(r.Hall, "rig")
+	for name, omen := range map[string]string{"scene": "A", "level": "0.5", "preset": "2", "mute-1A": "off", "mute-2B": "off"} {
+		r.Set(name, omen)
+	}
+	r.write(r.Binary, strings.ReplaceAll(litany, "HALL", r.Hall), 0o755)
+	r.Enlist()
+	return r
+}
+
+// Enlist enlists the binary as it stands now.
+func (r *Rig) Enlist() {
+	r.t.Helper()
+	lexicon, err := program().Lexicon()
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	data, err := os.ReadFile(r.Binary)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	sum := sha256.Sum256(data)
+	e := lexmechanic.Enlistment{Format: lexmechanic.Format, Enlisted: time.Now().UTC(), Lexicon: lexicon,
+		Binary: lexmechanic.Binary{Path: r.Binary, SHA256: hex.EncodeToString(sum[:]), Size: int64(len(data))}}
+	if err := e.Check("rig.json"); err != nil {
+		r.t.Fatal(err)
+	}
+	out, err := json.Marshal(e)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	r.write(filepath.Join(r.State, "lexmechanics", "rig.json"), string(out), 0o600)
+}
+
+// Alter changes the binary without enlisting it anew.
+func (r *Rig) Alter() {
+	r.t.Helper()
+	r.write(r.Binary, strings.ReplaceAll(litany, "HALL", r.Hall)+"# altered\n", 0o755)
+}
+
+// Set writes the scripture name of the hall.
+func (r *Rig) Set(name, words string) {
+	r.t.Helper()
+	r.write(filepath.Join(r.Hall, name), words+"\n", 0o600)
+}
+
+// Get reads the scripture name of the hall, "" when there is none.
+func (r *Rig) Get(name string) string {
+	data, _ := os.ReadFile(filepath.Join(r.Hall, name))
+	return strings.TrimSpace(string(data))
+}
+
+// Heard tells every command the rig heard since it was last asked.
+func (r *Rig) Heard() []string {
+	heard := r.Get("heard")
+	os.Remove(filepath.Join(r.Hall, "heard"))
+	if heard == "" {
+		return nil
+	}
+	return strings.Split(heard, "\n")
+}
+
+func (r *Rig) write(path, words string, mode os.FileMode) {
+	r.t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		r.t.Fatal(err)
+	}
+	// A new scripture each time: a binary being spoken cannot be rewritten.
+	os.Remove(path)
+	if err := os.WriteFile(path, []byte(words), mode); err != nil {
+		r.t.Fatal(err)
+	}
+}
+
+// program declares the lexicon; the litany does the work.
+func program() *lexmechanic.Program {
+	scan := func(context.Context, []string) (string, error) { return "", nil }
+	enact := func(context.Context, []string, string) error { return nil }
+	speak := func(context.Context, []string) error { return nil }
+	return &lexmechanic.Program{Name: "rig", Summary: "A rig", Spirits: []*lexmechanic.Spirit{
+		{Name: "scene", Summary: "The scene", Omen: lexmechanic.Choice("A", "B", "C"), Scan: scan, Enact: enact},
+		{Name: "mute", Summary: "The mute of a row", Facets: []lexmechanic.Facet{{Name: "ROW", Value: lexmechanic.Choice("1A", "2B")}},
+			Omen: lexmechanic.Choice("on", "off"), Scan: scan, Enact: enact},
+		{Name: "level", Summary: "The level", Omen: lexmechanic.Number(nwcli.Between(-1, 1)), Scan: scan, Enact: enact},
+		{Name: "preset", Summary: "The preset", Omen: lexmechanic.Number(nwcli.AtLeast(0).Every(1)), Scan: scan, Enact: enact,
+			Incantations: []*lexmechanic.Incantation{{Name: "next", Summary: "The next preset", Run: speak}}},
+		{Name: "dirty", Summary: "Whether anything is unsaved", Omen: lexmechanic.Choice("yes", "no"), Scan: scan},
+		{Name: "pulse", Summary: "A pulse that cannot be read", Omen: lexmechanic.Free(), Enact: enact},
+	}}
+}

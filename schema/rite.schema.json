@@ -326,9 +326,12 @@
       }
     },
     "subject-machine-spirit": {
-      "description": "A subject read by its auspex and set by its enact words: one omen for each aspect, the aspect's own name when \"omens\" is unwritten.",
+      "description": "A subject read by its auspex and set by its enact words, or read and set by a lexmechanic: one omen for each aspect, the aspect's own name when \"omens\" is unwritten.",
       "type": "object",
-      "required": ["name", "designation", "enact"],
+      "required": ["name", "designation"],
+      "if": {"anyOf": [{"required": ["lexmechanic"]}, {"required": ["spirit"]}]},
+      "then": {"$ref": "#/$defs/biddenSubject"},
+      "else": {"required": ["enact"]},
       "additionalProperties": false,
       "properties": {
         "name": {"description": "The name of the subject, unique within the rite.", "$ref": "#/$defs/name"},
@@ -344,6 +347,8 @@
         "recessional": {"description": "The observances spoken after the subject changed.", "$ref": "#/$defs/references"},
         "auspex": {"description": "How the machine-spirit is read; without one it is enacted on every invocation and never proven.", "$ref": "#/$defs/spiritAuspex"},
         "enact": {"description": "The words that set the machine-spirit into each omen, which they hear as {{omen}} and SERVITOR_OMEN.", "$ref": "#/$defs/byOmen", "minProperties": 1},
+        "lexmechanic": {"description": "The enlisted lexmechanic that reads the machine-spirit and sets it, in place of words written here.", "$ref": "#/$defs/name"},
+        "spirit": {"description": "The machine-spirit of the lexmechanic, then its facets, such as [\"mute\", \"2B\"].", "$ref": "#/$defs/spirit"},
         "tongue": {"description": "The program in which its words are spoken; the rite's tongue when unwritten.", "$ref": "#/$defs/word"},
         "patience": {"description": "How long its enact words may labour before they are slain and deemed fallen.", "$ref": "#/$defs/patience"},
         "relics": {"description": "The scriptures its exalted words read beside them.", "$ref": "#/$defs/relics"}
@@ -360,6 +365,24 @@
           "then": {"required": ["exalted"], "properties": {"exalted": {"description": "The subject of an exalted auspex must be exalted.", "const": true}}}
         }
       ]
+    },
+    "spirit": {
+      "description": "The words that follow the name of a lexmechanic when it is bidden, each handed over exactly as written, its placeholders filled.",
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/command"}
+    },
+    "biddenSubject": {
+      "description": "A machine-spirit of a lexmechanic, which needs no words of its own and is never exalted.",
+      "required": ["lexmechanic", "spirit"],
+      "not": {"anyOf": [{"required": ["auspex"]}, {"required": ["enact"]}, {"required": ["tongue"]}, {"required": ["relics"]}]},
+      "properties": {"exalted": {"description": "A lexmechanic is never exalted.", "const": false}}
+    },
+    "biddenSpeech": {
+      "description": "An incantation of a lexmechanic, which needs no words of its own and is never exalted.",
+      "required": ["lexmechanic", "spirit"],
+      "not": {"required": ["words"]},
+      "properties": {"exalted": {"description": "A lexmechanic is never exalted.", "const": false}}
     },
     "spiritAuspex": {
       "description": "The auspex of a machine-spirit: its scan, its trials, or both.",
@@ -388,7 +411,10 @@
     "observance-incantation": {
       "description": "An observance that speaks one line of words.",
       "type": "object",
-      "required": ["name", "designation", "words"],
+      "required": ["name", "designation"],
+      "if": {"anyOf": [{"required": ["lexmechanic"]}, {"required": ["spirit"]}]},
+      "then": {"$ref": "#/$defs/biddenSpeech"},
+      "else": {"required": ["words"]},
       "additionalProperties": false,
       "dependentSchemas": {"relics": {"$ref": "#/$defs/exaltedRelics"}},
       "properties": {
@@ -397,6 +423,8 @@
         "to": {"description": "The aspects the observance is spoken into.", "$ref": "#/$defs/guard"},
         "from": {"description": "The aspects the observance is spoken out of.", "$ref": "#/$defs/guard"},
         "words": {"description": "The words spoken, once for every aspect.", "$ref": "#/$defs/command"},
+        "lexmechanic": {"description": "The enlisted lexmechanic that is bidden, in place of words written here.", "$ref": "#/$defs/name"},
+        "spirit": {"description": "The machine-spirit of the lexmechanic, then its incantation and what that is offered, such as [\"preset\", \"next\"].", "$ref": "#/$defs/spirit"},
         "tongue": {"description": "The program in which the words are spoken.", "$ref": "#/$defs/word"},
         "patience": {"description": "How long the words may labour before they are slain and deemed fallen.", "$ref": "#/$defs/patience"},
         "reversion": {"description": "The words that undo the observance should the invocation fall.", "$ref": "#/$defs/plain"},
@@ -439,12 +467,17 @@
     "entry-incantation": {
       "description": "An entry of an edict that speaks one line of words.",
       "type": "object",
-      "required": ["designation", "words"],
+      "required": ["designation"],
+      "if": {"anyOf": [{"required": ["lexmechanic"]}, {"required": ["spirit"]}]},
+      "then": {"$ref": "#/$defs/biddenSpeech"},
+      "else": {"required": ["words"]},
       "additionalProperties": false,
       "dependentSchemas": {"relics": {"$ref": "#/$defs/exaltedRelics"}},
       "properties": {
         "designation": {"description": "The designation of an incantation.", "const": "incantation"},
         "words": {"description": "The words spoken, written once.", "$ref": "#/$defs/command"},
+        "lexmechanic": {"description": "The enlisted lexmechanic that is bidden, in place of words written here.", "$ref": "#/$defs/name"},
+        "spirit": {"description": "The machine-spirit of the lexmechanic, then its incantation and what that is offered, such as [\"preset\", \"next\"].", "$ref": "#/$defs/spirit"},
         "tongue": {"description": "The program in which the words are spoken.", "$ref": "#/$defs/word"},
         "patience": {"description": "How long the words may labour before they are slain and deemed fallen.", "$ref": "#/$defs/patience"},
         "reversion": {"description": "The words that undo this entry should the proclaiming fall.", "$ref": "#/$defs/plain"},

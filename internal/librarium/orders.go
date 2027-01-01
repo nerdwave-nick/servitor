@@ -69,9 +69,13 @@ func (s *Settings) Resolve(r Runes, env Environment) Orders {
 	return o
 }
 
-// StateDir returns the servitor's state directory: $XDG_STATE_HOME/servitor,
-// or ~/.local/state/servitor when XDG_STATE_HOME is unset or relative.
+// StateDir returns the servitor's state directory: $SERVITOR_STATE, or
+// $XDG_STATE_HOME/servitor, or ~/.local/state/servitor; one that is unset or
+// relative is passed over.
 func StateDir(env Environment) string {
+	if dir, _ := env("SERVITOR_STATE"); filepath.IsAbs(dir) {
+		return filepath.Clean(dir)
+	}
 	if base, _ := env("XDG_STATE_HOME"); filepath.IsAbs(base) {
 		return filepath.Join(base, "servitor")
 	}

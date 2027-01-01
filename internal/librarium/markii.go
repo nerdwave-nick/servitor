@@ -2,6 +2,7 @@ package librarium
 
 import (
 	"slices"
+	"strings"
 	"time"
 )
 
@@ -53,8 +54,8 @@ var designationKeys = map[string][]string{
 	DesignationSanctum:       {"vessel", "ward", "glyph", "closing-glyph", "consecrate"},
 	DesignationTranscription: {"vessel", "seal", "zeal", "force"},
 	DesignationTether:        {"tether", "zeal", "force"},
-	DesignationMachineSpirit: {"auspex", "enact", "tongue", "patience", "relics"},
-	DesignationIncantation:   {"words", "tongue", "patience", "reversion", "exalted", "relics"},
+	DesignationMachineSpirit: {"auspex", "enact", "lexmechanic", "spirit", "tongue", "patience", "relics"},
+	DesignationIncantation:   {"words", "lexmechanic", "spirit", "tongue", "patience", "reversion", "exalted", "relics"},
 	DesignationLitany:        {"scroll", "offerings", "tongue", "patience", "reversion", "exalted", "relics"},
 }
 
@@ -106,11 +107,35 @@ func (s Subject) Exalted() bool {
 	return false
 }
 
-// MachineSpirit is a subject read by its auspex and set by its enact words.
+// Bidding names what a lexmechanic is bidden to do in place of words of the
+// scripture's own: the lexmechanic, and the words that follow its name. For
+// a machine-spirit they are its name and its facets; for an incantation the
+// machine-spirit, the incantation and its operands.
+type Bidding struct {
+	Lexmechanic string
+	Spirit      []string // may hold placeholders
+}
+
+// String is the bidding as its words would be spoken.
+func (b Bidding) String() string {
+	return strings.Join(append([]string{b.Lexmechanic}, b.Spirit...), " ")
+}
+
+// BiddenPatience is how long a lexmechanic may labour over the scan of a
+// machine-spirit that writes no patience: longer than another auspex, for
+// it may have to awaken its device first.
+const BiddenPatience = 5 * time.Second
+
+// MachineSpirit is a subject read by its auspex and set by its enact words,
+// or read and set by a lexmechanic.
 type MachineSpirit struct {
 	// Omens are the omen of each aspect; zero when unwritten, and then each
 	// aspect's own name is its omen.
-	Omens    AspectMap[string]
+	Omens AspectMap[string]
+	// Bidding is the machine-spirit of a lexmechanic this one is; it then
+	// bears no auspex, enact words, tongue or relics. Nil when it speaks
+	// words of its own.
+	Bidding  *Bidding
 	Auspex   *SpiritAuspex     // nil when it cannot be read
 	Enact    AspectMap[string] // the words that set it, keyed by omen
 	Tongue   string            // "" when it names none

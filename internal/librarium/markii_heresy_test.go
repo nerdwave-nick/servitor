@@ -207,7 +207,7 @@ var markIIHeresyCases = []heresyCase{
 	{"scroll missing", markII(``, tetherT, `{"name": "o", "designation": "litany"}`), Heresy,
 		`the observance "o" holds no "scroll"`, `{"name": "o"`, 0},
 	{"litany key on an incantation", markII(``, tetherT, `{"name": "o", "designation": "incantation", "words": "a", "scroll": "s"}`), Heresy,
-		`the key "scroll" belongs to a litany, yet the observance "o" is an incantation; strike it, or write the keys the codex knows for an incantation: "name", "designation", "to", "from", "words", "tongue", "patience", "reversion", "exalted", "relics"`,
+		`the key "scroll" belongs to a litany, yet the observance "o" is an incantation; strike it, or write the keys the codex knows for an incantation: "name", "designation", "to", "from", "words", "lexmechanic", "spirit", "tongue", "patience", "reversion", "exalted", "relics"`,
 		`"scroll"`, 0},
 	{"to undeclared aspect", markII(``, tetherT, `{"name": "o", "designation": "incantation", "words": "a", "to": ["of"]}`), Heresy,
 		`the "to" of the observance "o" names the aspect "of", which the rite never declared`, `"of"`, 0},

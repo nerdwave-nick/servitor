@@ -180,6 +180,9 @@ func (w *wizard) onward(m *model) tea.Cmd {
 		if w.work.further && hasFurther(w.work.kind) {
 			return w.furtherPage(m)
 		}
+		if w.spokenOnce() == "" {
+			return w.finishStep()
+		}
 		return w.oncePage(m)
 	case pageFurther:
 		w.keepFurther()

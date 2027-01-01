@@ -3,10 +3,12 @@ package augury
 import (
 	"context"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 
 	"github.com/nerdwave-nick/servitor/internal/invocation"
+	"github.com/nerdwave-nick/servitor/internal/lexmechanica"
 	"github.com/nerdwave-nick/servitor/internal/librarium"
 )
 
@@ -19,6 +21,12 @@ type readSpirit struct {
 	// scan keeps what it printed, which no aspect fits.
 	omen    string
 	aspects []string // the aspects it fits, in the order of the rite's; none when mute
+	lament  string   // what a lexmechanic told of why it could not read it
+}
+
+// reading is r as an invocation hears it.
+func (r readSpirit) reading() invocation.Reading {
+	return invocation.Reading{Omen: r.omen, Aspects: r.aspects, Lament: r.lament}
 }
 
 // hearing is the auspex of one machine-spirit, rendered and ready to be
@@ -31,6 +39,8 @@ type hearing struct {
 	trials  map[string]speech // the trial of every declared omen bearing one
 	untried []string          // the declared omens bearing no trial
 	silent  bool              // its words could not be rendered: it is mute
+	// numbered tells that its omens are numbers, alike however written.
+	numbered bool
 }
 
 // spirit prepares the hearing of the machine-spirit subject sub: its omens
@@ -59,6 +69,10 @@ func (s *seer) spirit(sub librarium.Subject, opts Options, proving bool) hearing
 		}
 	}
 	v := s.auspexValues(opts)
+	if ms.Bidding != nil {
+		s.bid(&h, ms, opts)
+		return h
+	}
 	base := speech{tongue: tongueOf(opts.Orders, ms.Tongue, s.rite.Tongue), hall: s.rite.Dir(),
 		env: withoutOmen(invocation.Environ(s.rite, v)), patience: ms.Auspex.Wait()}
 	if ms.Auspex.Scan != "" && (!proving || ms.Auspex.Trials.IsZero()) {
@@ -88,6 +102,72 @@ func (s *seer) spirit(sub librarium.Subject, opts Options, proving bool) hearing
 	return h
 }
 
+// bid prepares the hearing of a machine-spirit a lexmechanic reads. One
+// that is not enlisted, whose binary is no longer the one enlisted, or that
+// knows no such machine-spirit is mute, and is never awakened; the
+// inquisition and the pre-flight tell why.
+//
+// Its facets tell which spirit is read, so they are rendered as the
+// invocation that sets it renders them: with its inscriptions, else those
+// of the data-slate, else the decrees.
+func (s *seer) bid(h *hearing, ms *librarium.MachineSpirit, opts Options) {
+	h.silent = true
+	aspect := opts.Target
+	if aspect == "" && s.slate != nil && slices.Contains(s.rite.Aspects, s.slate.Aspect) {
+		aspect = s.slate.Aspect
+	}
+	if aspect == "" {
+		aspect = s.rite.Aspects[0]
+	}
+	v := s.valuesOf(aspect)[0]
+	e, err := lexmechanica.Summon(opts.env(), ms.Bidding.Lexmechanic)
+	if err != nil || e.Proven() != nil {
+		return
+	}
+	spirit := make([]string, len(ms.Bidding.Spirit))
+	for i, w := range ms.Bidding.Spirit {
+		var ok bool
+		if spirit[i], ok = s.render(w, v); !ok {
+			return
+		}
+	}
+	argv, err := e.Scan(spirit)
+	if err != nil || argv == nil {
+		return
+	}
+	h.scan = &speech{argv: argv, lament: &words{}, hall: s.rite.Dir(), env: withoutOmen(invocation.Environ(s.rite, s.auspexValues(opts))), patience: ms.Patience}
+	if h.scan.patience == 0 {
+		h.scan.patience = librarium.BiddenPatience
+	}
+	if h.numbered = e.Numbered(spirit); h.numbered {
+		for aspect, omen := range h.omens {
+			h.omens[aspect] = h.omen(omen)
+		}
+	}
+	h.silent = false
+}
+
+// omen is the omen word as it is compared: a number in its one plain form
+// when the omens are numbers, so that 0.50 is 0.5.
+func (h hearing) omen(word string) string {
+	if h.numbered {
+		if x, err := strconv.ParseFloat(word, 64); err == nil {
+			return strconv.FormatFloat(x, 'f', -1, 64)
+		}
+	}
+	return word
+}
+
+// unread reports whether the machine-spirit cannot be read at all: it bears
+// no auspex, or its lexmechanic knows no scan of it.
+func (o Options) unread(ms *librarium.MachineSpirit) bool {
+	if ms.Bidding == nil {
+		return ms.Auspex == nil
+	}
+	e, err := lexmechanica.Summon(o.env(), ms.Bidding.Lexmechanic)
+	return err == nil && !e.Reads(ms.Bidding.Spirit)
+}
+
 // withoutOmen strips an omen the servitor itself was given from env.
 func withoutOmen(env []string) []string {
 	return slices.DeleteFunc(env, func(kv string) bool { return strings.HasPrefix(kv, envOmen+"=") })
@@ -111,9 +191,16 @@ func (h hearing) hear(ctx context.Context, places Places) readSpirit {
 // silent, or prints nothing or an omen never declared, fits none.
 func (h hearing) scanned(ctx context.Context, places Places) readSpirit {
 	heard, f := h.scan.speak(ctx, places, true)
-	read := strings.TrimSpace(heard)
+	read := h.omen(strings.TrimSpace(heard))
 	if f != spoke || read == "" {
-		return readSpirit{}
+		r := readSpirit{}
+		if h.scan.lament != nil {
+			r.lament = strings.TrimSpace(string(h.scan.lament.b))
+			if f == silent {
+				r.lament = "its patience ran out, or it could not be awakened"
+			}
+		}
+		return r
 	}
 	shown := []string{read}
 	if h.named {

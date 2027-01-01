@@ -87,6 +87,9 @@ func (w *wizard) formHeading(m *model) string {
 	}
 	k := w.work.kind
 	pages := 2 // the essence, and the words spoken once
+	if w.spokenOnce() == "" {
+		pages--
+	}
 	if w.work.further && hasFurther(k) {
 		pages++
 	}
@@ -95,12 +98,14 @@ func (w *wizard) formHeading(m *model) string {
 	case pageFurther:
 		page, at = "further rites", 2
 	case pageAspect:
-		page, at = w.varying()[0][1], pages
+		page, at = w.spokenOnce(), pages
 	}
 	head := t.bold.Render(verse) + t.dim.Render("  ·  ") + t.accent.Render(kindGlyph(k)+" "+k.Key()) +
 		t.dim.Render("  ·  ") + t.dim.Render(page) + t.dim.Render(fmt.Sprintf("  ·  %d/%d", at, pages))
-	if w.page == pageEssence {
-		head += "\n" + t.dim.Render("Its "+w.varying()[0][1]+" is spoken on the page that follows.")
+	if b := w.work.bidding; b != nil && w.page == pageEssence {
+		head += "\n" + t.dim.Render("It bids a lexmechanic, as its scripture writes: "+b.String())
+	} else if w.page == pageEssence {
+		head += "\n" + t.dim.Render("Its "+w.spokenOnce()+" is spoken on the page that follows.")
 	}
 	return head
 }

@@ -62,6 +62,11 @@ domain and the code; never add plain words or plain glosses to anything a user r
 | state item | subject | `subjects` (list; each `name`, `designation`, `omens`) |
 | type discriminator | designation | `designation` (`sanctum`, `transcription`, `tether`, `machine-spirit`; `incantation`, `litany`) |
 | item read and set by commands | machine-spirit | `"designation": "machine-spirit"` |
+| helper program / plugin with a self-description | lexmechanic | `lexmechanic` (beside `spirit`, in place of `auspex`/`enact` or `words`); `internal/lexmechanica` |
+| item or action of a helper, with its parameters | spirit | `spirit` (list: machine-spirit, then facets; or incantation and its operands) |
+| parameter that selects an instance | facet | operands of a lexmechanic's `scan` |
+| registration of a helper (description + binary hash) | enlistment | `$XDG_STATE_HOME/servitor/lexmechanics/<name>.json`, written by `<helper> lex enlist` |
+| confirmation before a lossy action | consent | a lexmechanic's death-mark 4, `--consent` |
 | read command | scan | `auspex.scan` |
 | per-state check, exit 0 = yes | trials | `auspex.trials` (keyed by omen) |
 | set command | enact | `enact` (keyed by omen) |
@@ -80,7 +85,7 @@ domain and the code; never add plain words or plain glosses to anything a user r
 | states fitting every item (intersection) | fitting | augury JSON `fitting` |
 | cached / last-read value | recorded omen, stale | data-slate `omens` (with `boot`); JSON `stale`, `read_at`; census table `~` |
 | items changed by an invocation | changed | chronicle `changed` |
-| state ledger file | data-slate | `$XDG_STATE_HOME/servitor/data-slates/<rite>.json` |
+| state ledger file | data-slate | `$XDG_STATE_HOME/servitor/data-slates/<rite>.json` (`$SERVITOR_STATE` replaces `$XDG_STATE_HOME/servitor` everywhere) |
 | status | standing | JSON `standing` |
 | applied / never applied / inconsistent | performed / dormant / corrupted | standing values |
 | last run done (no state) | proclaimed | standing value (edicts only) |

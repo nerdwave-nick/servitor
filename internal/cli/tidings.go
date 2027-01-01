@@ -203,6 +203,9 @@ func foreseeSpeech(w io.Writer, sp invocation.Speech) {
 	if sp.Shebang {
 		how = "recited by its own shebang"
 	}
+	if sp.Lexmechanic != "" {
+		how = "bidden of the lexmechanic " + sp.Lexmechanic
+	}
 	fmt.Fprintf(w, "  %s, with the patience of %v: %s\n", how, sp.Patience, quoteArgv(sp.Argv))
 	if sp.Reversion != "" {
 		fmt.Fprintf(w, "  should the rite fall, its reversion: %s\n", sp.Reversion)

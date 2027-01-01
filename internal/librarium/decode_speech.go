@@ -123,6 +123,9 @@ func (s stepDecoder) speech() Step {
 	}
 	if s.kind == KindIncantation {
 		in := &Incantation{Utterance: u}
+		if in.Bidding = s.bidding("words"); in.Bidding != nil {
+			return in
+		}
 		if m, ok := s.required("words", "an incantation must hold the words it speaks"); ok {
 			in.Command = s.plain(m.val, s.field("words"), false)
 		}

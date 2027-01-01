@@ -21,17 +21,32 @@ const envOmen = "SERVITOR_OMEN"
 func (p *preflight) spirit(i int, ms *librarium.MachineSpirit) (*Foresight, performer) {
 	omen, okOmen := p.omen(ms)
 	sp, okUtterance := p.utterance(librarium.Utterance{Tongue: ms.Tongue, Patience: ms.Patience})
-	words, okWords := p.enact(ms, omen, okOmen)
-	if !okOmen || !okUtterance || !okWords || !p.speakable(sp.Tongue) || (p.exalted && !p.exaltedTongue(sp.Tongue)) {
-		return nil, nil
+	unread := ms.Auspex == nil
+	var b *bidden
+	if ms.Bidding != nil {
+		var ok bool
+		if b, ok = p.bidding(ms.Bidding); !ok || !okOmen || !okUtterance {
+			return nil, nil
+		}
+		if sp.Argv, ok = p.enacting(b, ms, omen); !ok {
+			return nil, nil
+		}
+		sp.Lexmechanic, sp.Words = b.name, strings.Join(append([]string{b.name}, sp.Argv[1:]...), " ")
+		scan, err := b.Scan(b.spirit)
+		unread = err == nil && scan == nil
+	} else {
+		words, okWords := p.enact(ms, omen, okOmen)
+		if !okOmen || !okUtterance || !okWords || !p.speakable(sp.Tongue) || (p.exalted && !p.exaltedTongue(sp.Tongue)) {
+			return nil, nil
+		}
+		sp.Words, sp.Argv = words, []string{sp.Tongue, "-c", words}
 	}
-	sp.Words, sp.Argv = words, []string{sp.Tongue, "-c", words}
 	read := p.reading()
 	if ms.Auspex != nil && ms.Auspex.Exalted {
 		p.unread = append(p.unread, p.subject)
 	}
-	plan := &SubjectPlan{Read: read.Omen, Target: omen, Unread: ms.Auspex == nil}
-	if plan.Privileged = !plan.Unread && ms.Auspex.Exalted && !read.Exalted; plan.Privileged {
+	plan := &SubjectPlan{Read: read.Omen, Target: omen, Unread: unread}
+	if plan.Privileged = ms.Auspex != nil && ms.Auspex.Exalted && !read.Exalted; plan.Privileged {
 		plan.Stale = read.Stale && read.Omen != ""
 		if plan.Stale {
 			plan.ReadAt = read.At
@@ -45,7 +60,7 @@ func (p *preflight) spirit(i int, ms *librarium.MachineSpirit) (*Foresight, perf
 	}
 	f.Speech = &sp
 	step := &spiritStep{v: f.Verse, index: i, ms: ms, rite: p.rite, opts: p.opts, values: p.values, speech: sp,
-		omen: omen, read: read}
+		omen: omen, read: read, unread: unread, bidden: b}
 	if p.exalted {
 		step.at = p.pointer("exalted")
 	}
@@ -113,6 +128,8 @@ type spiritStep struct {
 	speech Speech // the enact words that set omen
 	omen   string // the omen commanded
 	read   Reading
+	unread bool    // it cannot be read, so it is never proven
+	bidden *bidden // the lexmechanic that reads and sets it; nil when words of its own do
 	begun  bool
 	last   Reading // what the subject was last read to show since begun: zero when unproven
 	said   string  // what perform uttered
@@ -141,6 +158,9 @@ func (s *spiritStep) voice(argv []string, omen string) voice {
 // then proves the subject shows the omen commanded; a machine-spirit
 // without an auspex is never proven.
 func (s *spiritStep) perform(ctx context.Context) error {
+	if err := s.readable(ctx); err != nil {
+		return err
+	}
 	s.begun, s.last = true, Reading{}
 	var err error
 	if s.at != "" {
@@ -154,6 +174,8 @@ func (s *spiritStep) perform(ctx context.Context) error {
 		var performed bool
 		s.said, performed, err = s.x.Enact(s.v, restore)
 		s.begun = performed || err == nil
+	} else if s.bidden != nil {
+		s.said, s.begun, err = s.bidden.bid(ctx, s.voice(s.speech.Argv, s.omen))
 	} else {
 		s.said, err = s.voice(s.speech.Argv, s.omen).speak(ctx)
 	}
@@ -163,11 +185,32 @@ func (s *spiritStep) perform(ctx context.Context) error {
 	return s.prove(ctx, s.opts.Aspect, s.omen)
 }
 
+// readable reads a lexmechanic's machine-spirit once more when it was mute
+// before the invocation, for a subject set since may have awakened its
+// device. Still mute, it could neither be proven nor restored, so it is left
+// untouched; else what it shows now is what a reversion restores.
+func (s *spiritStep) readable(ctx context.Context) error {
+	if s.bidden == nil || s.unread || s.opts.Reader == nil || s.read.Omen != "" {
+		return nil
+	}
+	got := s.opts.Reader(ctx, s.index)
+	if got.Omen == "" {
+		why := got.Lament
+		if why == "" {
+			why = "it told no omen, and nothing of why"
+		}
+		return fmt.Errorf("the lexmechanic %q cannot read the subject %q, which was left untouched: %s", s.bidden.name,
+			s.v.Subject, why)
+	}
+	s.read = got
+	return nil
+}
+
 // prove reads the subject anew: it must fit aspect, whose omen is omen.
 // The reading is kept as the last only when it does.
 func (s *spiritStep) prove(ctx context.Context, aspect, omen string) error {
 	s.last = Reading{}
-	if s.ms.Auspex == nil {
+	if s.unread {
 		return nil
 	}
 	if s.opts.Reader == nil {
@@ -199,6 +242,18 @@ func (s *spiritStep) revert() (bool, error) {
 	}
 	if err != nil {
 		return true, err
+	}
+	if s.bidden != nil {
+		// The master bade the rite stand or fall as one, which is consent to
+		// whatever undoing it costs: nobody is asked amid a reversion.
+		argv, err := s.bidden.Enact(s.bidden.spirit, omen, true)
+		if err != nil {
+			return true, fmt.Errorf("the omen %q cannot be restored: %w", omen, err)
+		}
+		if s.unsaid, _, err = s.bidden.bid(context.Background(), s.voice(argv, omen)); err != nil {
+			return true, fmt.Errorf("the restoration of the omen %q fell: %w", omen, err)
+		}
+		return true, s.prove(context.Background(), aspect, omen)
 	}
 	text, _ := s.ms.Enact.For(omen)
 	words, err := enactScope(s.rite).Render(text, withOmen(s.values, omen))

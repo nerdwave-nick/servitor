@@ -53,6 +53,9 @@ type Options struct {
 	// the tongue and patience their step and rite do not name. Zero orders
 	// speak bash with librarium.DefaultPatience.
 	Orders librarium.Orders
+	// Env is the environment that places the enlistments of lexmechanics;
+	// nil is the servitor's own.
+	Env librarium.Environment
 	// Herald hears the vox-casts and the failure of the performance; nil
 	// hears nothing.
 	Herald Herald
@@ -75,6 +78,9 @@ type Reading struct {
 	// Aspects are the aspects whose omen it shows, in the order of the
 	// rite's; none when it is mute, or was not read.
 	Aspects []string
+	// Lament is what a lexmechanic told of why it could not read the subject;
+	// "" when it read it, or told nothing.
+	Lament string
 	// At is when it was read; zero when the reader did not tell.
 	At time.Time
 	// Exalted marks a reading the exalted servitor made, the invoker

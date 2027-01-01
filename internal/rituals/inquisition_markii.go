@@ -106,14 +106,18 @@ func (e *examiner) subjectsMachine() {
 		case *librarium.Tether:
 			e.anchors(subjectAt(i, "omens"), s.Name, matter)
 		case *librarium.MachineSpirit:
-			e.spiritTongues(i, s.Name, matter)
+			if matter.Bidding == nil {
+				e.spiritTongues(i, s.Name, matter)
+			}
 		}
 	}
 	for i, o := range e.rite.Observances {
 		place := fmt.Sprintf("the observance %q", o.Name)
 		switch st := o.Speech.(type) {
 		case *librarium.Incantation:
-			e.speaks(observanceAt(i, "tongue"), st.Tongue, place, "observance", "uttered")
+			if st.Bidding == nil || !st.Reversion.IsZero() {
+				e.speaks(observanceAt(i, "tongue"), st.Tongue, place, "observance", "uttered")
+			}
 		case *librarium.Litany:
 			if e.litanyNeedsTongue(st) {
 				e.speaks(observanceAt(i, "tongue"), st.Tongue, place, "observance", "uttered")
