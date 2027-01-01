@@ -520,7 +520,9 @@ cogitator the tidings are shown in the cogitator itself.
    (something fell and all was restored) or `faltered` (something fell and
    a restoration fell too; the rite then stands corrupted). The verdict and
    the omens read are kept on the rite's data-slate,
-   `$XDG_STATE_HOME/servitor/data-slates/<rite>.json`, and in the chronicle.
+   `$XDG_STATE_HOME/servitor/data-slates/<rite>.json` (`SERVITOR_STATE`, when
+   set, stands for `$XDG_STATE_HOME/servitor` here and everywhere), and in the
+   chronicle.
 
 Spoken at a terminal, the invocation is told in one report as it is
 performed: a header with the rite and its turning, a line for every subject

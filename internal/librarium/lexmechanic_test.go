@@ -38,21 +38,22 @@ func TestParse_WhatMayNotStandBesideALexmechanic(t *testing.T) {
 	}
 	const rig = `"lexmechanic": "rig", "spirit": ["scene"], `
 	for scripture, want := range map[string]string{
-		subject(rig + `"enact": {"*": "a"}`):                               `needs no "enact"`,
-		subject(rig + `"auspex": {"scan": "a"}`):                           `needs no "auspex"`,
-		subject(rig + `"tongue": "sh"`):                                    `needs no "tongue"`,
-		subject(rig + `"exalted": true`):                                   "a lexmechanic is awakened with its invoker's own authority alone",
-		subject(`"lexmechanic": "rig"`):                                    `yet no "spirit" of it`,
-		subject(`"spirit": ["scene"]`):                                     `yet no "lexmechanic" that knows it`,
-		subject(`"lexmechanic": "rig", "spirit": []`):                      "is empty; its first word must name a machine-spirit",
-		subject(`"lexmechanic": "rig", "spirit": "x"`):                     "must be written as a list of words",
-		subject(`"lexmechanic": "rig", "spirit": [1]`):                     "must be written as a string",
-		subject(`"lexmechanic": "../x", "spirit": ["a"]`):                  "is no fit name for a lexmechanic",
-		subject(rig + `"omens": {"*": "{{nope}}"}`):                        "nope",
-		speech(rig + `"words": "a"`):                                       `needs no "words"`,
-		speech(rig + `"exalted": true`):                                    "a lexmechanic is awakened with its invoker's own authority alone",
-		speech(`"lexmechanic": "rig", "spirit": ["preset", "{{aspect}}"]`): "aspect",
-		speech(`"spirit": ["preset"]`):                                     `yet no "lexmechanic" that knows it`,
+		subject(rig + `"enact": {"*": "a"}`):                                `needs no "enact"`,
+		subject(rig + `"auspex": {"scan": "a"}`):                            `needs no "auspex"`,
+		subject(rig + `"tongue": "sh"`):                                     `needs no "tongue"`,
+		subject(rig + `"exalted": true`):                                    "a lexmechanic is awakened with its invoker's own authority alone",
+		subject(`"lexmechanic": "rig", "spirit": ["mute", "{{ former }}"]`): "it is read where no former aspect is known",
+		subject(`"lexmechanic": "rig"`):                                     `yet no "spirit" of it`,
+		subject(`"spirit": ["scene"]`):                                      `yet no "lexmechanic" that knows it`,
+		subject(`"lexmechanic": "rig", "spirit": []`):                       "is empty; its first word must name a machine-spirit",
+		subject(`"lexmechanic": "rig", "spirit": "x"`):                      "must be written as a list of words",
+		subject(`"lexmechanic": "rig", "spirit": [1]`):                      "must be written as a string",
+		subject(`"lexmechanic": "../x", "spirit": ["a"]`):                   "is no fit name for a lexmechanic",
+		subject(rig + `"omens": {"*": "{{nope}}"}`):                         "nope",
+		speech(rig + `"words": "a"`):                                        `needs no "words"`,
+		speech(rig + `"exalted": true`):                                     "a lexmechanic is awakened with its invoker's own authority alone",
+		speech(`"lexmechanic": "rig", "spirit": ["preset", "{{aspect}}"]`):  "aspect",
+		speech(`"spirit": ["preset"]`):                                      `yet no "lexmechanic" that knows it`,
 	} {
 		_, fs := readRite(t, scripture)
 		if len(findingsWith(fs, want)) == 0 || !fs.Heretical() {

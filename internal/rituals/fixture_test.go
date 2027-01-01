@@ -24,6 +24,7 @@ func newFixture(t *testing.T) *fixture {
 	t.Helper()
 	fx := &fixture{t: t, lib: t.TempDir(), data: t.TempDir(), state: t.TempDir()}
 	t.Setenv("XDG_STATE_HOME", fx.state)
+	t.Setenv("SERVITOR_STATE", "")
 	t.Setenv(librarium.EnvChronicle, "")
 	return fx
 }

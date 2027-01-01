@@ -25,6 +25,9 @@ from the lexicon the lexmechanic enlisted with.
 - **A reversion speaks with `--consent`.** Invoking a rite is consent to undo
   it, and a question amid a reversion could leave the machine half restored.
   Forward, nothing is ever consented to unasked.
+- **A machine-spirit is restored to what it was read to show**, even to an omen
+  no aspect declares, since a lexmechanic can enact any omen it knows. Another
+  machine-spirit returns to the former aspect, for it may have no words for it.
 - **Nothing bidden is exalted yet.** A sanction would have to cover the binary
   and its lexicon, which the exalted servitor would have to read anew.
 

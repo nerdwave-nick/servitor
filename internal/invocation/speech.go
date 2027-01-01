@@ -161,10 +161,12 @@ type speaker struct {
 	speech Speech
 	litany bool
 	bidden *bidden // the lexmechanic bidden; nil when the step speaks words of its own
-	dir    string
-	env    []string
-	said   string // what perform uttered
-	unsaid string // what revert uttered
+	// untouched tells that the lexmechanic fell, yet certainly changed nothing.
+	untouched bool
+	dir       string
+	env       []string
+	said      string // what perform uttered
+	unsaid    string // what revert uttered
 }
 
 func (s *speaker) verse() Verse { return s.v }
@@ -191,7 +193,9 @@ func (s *speaker) perform(ctx context.Context) error {
 	}
 	var err error
 	if s.bidden != nil {
-		s.said, _, err = s.bidden.bid(ctx, s.voice(argv))
+		var touched bool
+		s.said, touched, err = s.bidden.bid(ctx, s.voice(argv))
+		s.untouched = err != nil && !touched
 		return err
 	}
 	s.said, err = s.voice(argv).speak(ctx)
@@ -199,9 +203,10 @@ func (s *speaker) perform(ctx context.Context) error {
 }
 
 // revert speaks the reversion in the tongue, whether or not the step itself
-// triumphed; a step without reversion reverts nothing.
+// triumphed; a step without reversion reverts nothing, and neither does a
+// lexmechanic that certainly did nothing.
 func (s *speaker) revert() (bool, error) {
-	if s.speech.Reversion == "" {
+	if s.speech.Reversion == "" || s.untouched {
 		return false, nil
 	}
 	var err error

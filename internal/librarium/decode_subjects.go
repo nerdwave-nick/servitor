@@ -2,6 +2,7 @@ package librarium
 
 import (
 	"fmt"
+	"regexp"
 
 	"github.com/tailscale/hujson"
 )
@@ -186,6 +187,8 @@ func (s stepDecoder) machineSpirit() *MachineSpirit {
 	return ms
 }
 
+var former = regexp.MustCompile(`\{\{\s*former\s*\}\}`)
+
 // bidding reads what a lexmechanic is bidden to do; nil when none is named.
 // The keys displaced tell what it does by itself, and may not stand beside
 // it.
@@ -231,6 +234,10 @@ func (s stepDecoder) bidding(displaced ...string) *Bidding {
 	}
 	for i := range arr.Elements {
 		w, _ := d.templated(&arr.Elements[i], fmt.Sprintf("word %d of %s", i+1, s.field("spirit")), false)
+		if s.designation == DesignationMachineSpirit && former.MatchString(w) {
+			d.heresy(&arr.Elements[i], "word %d of %s speaks {{former}}, yet the spirit of a subject tells which one is read, "+
+				"and it is read where no former aspect is known — name it by other words", i+1, s.field("spirit"))
+		}
 		b.Spirit = append(b.Spirit, w)
 	}
 	return b

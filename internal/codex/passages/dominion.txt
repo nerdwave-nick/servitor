@@ -47,7 +47,8 @@ servitor then seizes a dominion of its own before it performs anything, beneath
 exalted vessel and bound name, waiting as every invocation waits; one it
 cannot hold refuses the invocation, and nothing is touched.
 
-The places of dominion lie beneath $XDG_STATE_HOME/servitor/dominions/: one
+The places of dominion lie beneath $XDG_STATE_HOME/servitor/dominions/ (or
+$SERVITOR_STATE/dominions/): one
 empty place for each rite, rites/<rite>, and one for each vessel and
 tethered name, vessels/<the sha256 of the path where it truly dwells>,
 raised when first needed and never struck. The machine grants each to a

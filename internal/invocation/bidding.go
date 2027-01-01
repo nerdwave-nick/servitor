@@ -91,6 +91,10 @@ func (b *bidden) bid(ctx context.Context, v voice) (said string, touched bool, e
 	}
 	var answer echo
 	said, err = Utter(ctx, Utterance{Argv: v.argv, Dir: v.dir, Env: v.env, Patience: v.patience, Answer: &answer})
+	var unawakened *Unawakened
+	if errors.As(err, &unawakened) {
+		return said, false, err
+	}
 	var mark *DeathMark
 	if !errors.As(err, &mark) {
 		return said, true, err

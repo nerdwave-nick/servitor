@@ -78,6 +78,8 @@ type Reading struct {
 	// Aspects are the aspects whose omen it shows, in the order of the
 	// rite's; none when it is mute, or was not read.
 	Aspects []string
+	// Unread marks a machine-spirit that cannot be read at all.
+	Unread bool
 	// Lament is what a lexmechanic told of why it could not read the subject;
 	// "" when it read it, or told nothing.
 	Lament string

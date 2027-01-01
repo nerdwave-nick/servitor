@@ -65,7 +65,7 @@ func (m *model) subjectLines(rite *librarium.Rite, a augury.Augury) []string {
 		line := mark + " " + t.accent.Render(glyph) + " " + t.text.Render(sub.Name) + m.omenRead(sub, o, a, i)
 		switch {
 		case o == nil:
-			line += t.dim.Render(" · " + silence(sub, a))
+			line += t.dim.Render(" · " + silence(sub, a, i))
 		case !fits || len(o.Aspects) > 1:
 			line += t.dim.Render(" (" + strings.Join(o.Aspects, ", ") + ")")
 		}
@@ -109,16 +109,17 @@ func (m *model) omenRead(sub librarium.Subject, o *augury.Omen, a augury.Augury,
 	return " " + t.text.Render(strconv.Quote(read))
 }
 
-// silence tells why the subject yields no omen: unread when it has no
+// silence tells why the subject at index i yields no omen: unread when it has no
 // auspex to be heard outside an invocation, awaited when its auspex still
 // labours, forgone when it was left unawakened, else mute — read, yet
 // fitting no aspect.
-func silence(sub librarium.Subject, a augury.Augury) string {
+func silence(sub librarium.Subject, a augury.Augury, i int) string {
 	ms, spirit := sub.Matter.(*librarium.MachineSpirit)
 	switch {
 	case !spirit:
 		return "mute"
-	case ms.Bidding == nil && ms.Auspex == nil || ms.Auspex != nil && ms.Auspex.Exalted:
+	case ms.Bidding == nil && ms.Auspex == nil || ms.Auspex != nil && ms.Auspex.Exalted,
+		i < len(a.Readings) && a.Readings[i].Unread:
 		return "unread"
 	case a.Auspex == augury.Awaited:
 		return "awaited"

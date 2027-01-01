@@ -25,6 +25,7 @@ func sameJSON(t *testing.T, got any, want string) bool {
 func TestAugury_TheVisageShowsTheCanonOfItsReason(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("XDG_STATE_HOME", t.TempDir())
+	t.Setenv("SERVITOR_STATE", "")
 	var out, errb bytes.Buffer
 	code := Execute([]string{"--librarium", "../../examples", "augury", "theme"}, &out, &errb)
 	if code != 0 {

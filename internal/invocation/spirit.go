@@ -206,7 +206,8 @@ func (s *spiritStep) readable(ctx context.Context) error {
 	return nil
 }
 
-// prove reads the subject anew: it must fit aspect, whose omen is omen.
+// prove reads the subject anew: it must fit aspect, whose omen is omen, or
+// show omen itself when it is the omen of no aspect ("").
 // The reading is kept as the last only when it does.
 func (s *spiritStep) prove(ctx context.Context, aspect, omen string) error {
 	s.last = Reading{}
@@ -217,7 +218,7 @@ func (s *spiritStep) prove(ctx context.Context, aspect, omen string) error {
 		return fmt.Errorf("the subject %q cannot be read anew to prove it shows the omen %q", s.v.Subject, omen)
 	}
 	got := s.opts.Reader(ctx, s.index)
-	if slices.Contains(got.Aspects, aspect) {
+	if slices.Contains(got.Aspects, aspect) || aspect == "" && got.Omen == omen {
 		s.last = got
 		return nil
 	}
@@ -285,7 +286,12 @@ func (s *spiritStep) restore(aspect, omen string, unknown error) error {
 }
 
 // restoration is the aspect whose omen restores the subject, and that omen.
+// A lexmechanic can enact whatever omen it shows, so its subject is restored
+// to what it was read to show even when that is the omen of no aspect ("").
 func (s *spiritStep) restoration() (aspect, omen string, err error) {
+	if s.bidden != nil && s.read.Omen != "" && len(s.read.Aspects) == 0 {
+		return "", s.read.Omen, nil
+	}
 	if s.read.Omen != "" && len(s.read.Aspects) > 0 {
 		return s.read.Aspects[0], s.read.Omen, nil
 	}

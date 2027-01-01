@@ -57,7 +57,11 @@ func (w *wizard) essencePage(m *model) tea.Cmd {
 	}
 	addExaltation(f, sd, w.exaltedNoun())
 	if hasFurther(k) {
-		f.addToggle("further", "Further rites", sd.further, furtherHints[k])
+		hint := furtherHints[k]
+		if k == kindMachineSpirit && sd.bidding != nil {
+			hint = "Unveil the patience of its lexmechanic; rarely needed."
+		}
+		f.addToggle("further", "Further rites", sd.further, hint)
 	}
 	return w.setForm(m, pageEssence, 0, f)
 }

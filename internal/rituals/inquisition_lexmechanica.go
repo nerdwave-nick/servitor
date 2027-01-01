@@ -3,6 +3,7 @@ package rituals
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/nerdwave-nick/servitor/internal/lexmechanica"
@@ -23,12 +24,12 @@ func (e *examiner) biddings(env librarium.Environment) {
 	}
 	for i, o := range e.rite.Observances {
 		if in, ok := o.Speech.(*librarium.Incantation); ok && in.Bidding != nil {
-			e.incantationBidding(env, fmt.Sprintf("/observances/%d", i), in.Bidding)
+			e.incantationBidding(env, fmt.Sprintf("/observances/%d", i), in.Bidding, o.To)
 		}
 	}
 	for i, step := range e.rite.Liturgy {
 		if in, ok := step.(*librarium.Incantation); ok && in.Bidding != nil {
-			e.incantationBidding(env, fmt.Sprintf("/liturgy/%d", i), in.Bidding)
+			e.incantationBidding(env, fmt.Sprintf("/liturgy/%d", i), in.Bidding, nil)
 		}
 	}
 }
@@ -62,8 +63,8 @@ func (e *examiner) rendered(aspect string, b *librarium.Bidding) (spirit []strin
 	return spirit, true
 }
 
-// ungiven stands for an inscription no decree gives: a word that holds it is
-// known only once the rite is invoked.
+// ungiven stands for the former aspect, and for an inscription no decree
+// gives: a word that holds it is known only once the rite is invoked.
 const ungiven = "\x00"
 
 // decreed renders text for aspect with the decrees of that aspect; ok is
@@ -77,14 +78,20 @@ func (e *examiner) decreed(aspect, text string) (string, bool) {
 			inscriptions[in.Key] = v
 		}
 	}
-	out, err := e.rite.Scope().Render(text, placeholder.Values{Aspect: aspect, Rite: e.rite.Name, Inscriptions: inscriptions})
-	return strings.TrimSpace(out), err == nil && !strings.Contains(out, ungiven)
+	out, err := e.rite.Scope().Render(text, placeholder.Values{Aspect: aspect, Former: ungiven, Rite: e.rite.Name,
+		Inscriptions: inscriptions})
+	return out, err == nil && !strings.Contains(out, ungiven)
 }
 
 func (e *examiner) subjectBidding(env librarium.Environment, i int, ms *librarium.MachineSpirit) {
 	l := e.summon(env, fmt.Sprintf("/subjects/%d", i), ms.Bidding)
 	if l == nil {
 		return
+	}
+	if !l.Reads(ms.Bidding.Spirit) {
+		e.note(librarium.Impurity, subjectAt(i, "spirit"), "the lexmechanic %q cannot read its machine-spirit %q, so the "+
+			"subject is enacted anew on every invocation and never found already in its omen, nor proven after it is set",
+			ms.Bidding.Lexmechanic, ms.Bidding.Spirit[0])
 	}
 	for _, aspect := range e.aspects() {
 		spirit, ok := e.rendered(aspect, ms.Bidding)
@@ -97,6 +104,7 @@ func (e *examiner) subjectBidding(env librarium.Environment, i int, ms *librariu
 			if omen, ok = e.decreed(aspect, text); !ok {
 				continue
 			}
+			omen = strings.TrimSpace(omen)
 			ptr = mapPointer(subjectAt(i, "omens"), ms.Omens, aspect)
 		}
 		_, err := l.Enact(spirit, omen, false)
@@ -110,12 +118,17 @@ func (e *examiner) subjectBidding(env librarium.Environment, i int, ms *librariu
 	}
 }
 
-func (e *examiner) incantationBidding(env librarium.Environment, ptr string, b *librarium.Bidding) {
+// incantationBidding judges an incantation for every aspect it is spoken
+// into: those of to, or every one when it is nil.
+func (e *examiner) incantationBidding(env librarium.Environment, ptr string, b *librarium.Bidding, to []string) {
 	l := e.summon(env, ptr, b)
 	if l == nil {
 		return
 	}
 	for _, aspect := range e.aspects() {
+		if to != nil && !slices.Contains(to, aspect) {
+			continue
+		}
 		spirit, ok := e.rendered(aspect, b)
 		if !ok {
 			continue

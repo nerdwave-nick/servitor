@@ -32,6 +32,9 @@ type examined struct {
 func (p *preflight) observances() map[string]performer {
 	ready := map[string]performer{}
 	for j, o := range p.rite.Observances {
+		if in, ok := o.Speech.(*librarium.Incantation); ok && in.Bidding != nil && !admits(o, p.opts.Aspect, p.opts.Former) {
+			continue // its words need only fit the lexicon where they are spoken
+		}
 		p.index, p.observance, p.exalted = j, o.Name, o.Exalted()
 		var step performer
 		switch s := o.Speech.(type) {

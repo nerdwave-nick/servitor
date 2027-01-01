@@ -73,6 +73,11 @@ func (d *DeathMark) Error() string {
 	return fmt.Sprintf("it ended bearing the death-mark %d, a sign that its work was not done", d.Mark)
 }
 
+// Unawakened is why a command never began: nothing it would do was done.
+type Unawakened struct{ error }
+
+func (u *Unawakened) Unwrap() error { return u.error }
+
 // shared is an echo spoken to by more than one voice at once.
 type shared struct {
 	mu sync.Mutex
@@ -102,7 +107,8 @@ func Utter(halt context.Context, u Utterance) (string, error) {
 		cmd.Stdout = io.MultiWriter(&out, u.Answer)
 	}
 	err := cmd.Start()
-	if err == nil {
+	began := err == nil
+	if began {
 		if u.Summoned != nil {
 			u.Summoned(cmd.Process.Pid)
 		}
@@ -110,7 +116,11 @@ func Utter(halt context.Context, u Utterance) (string, error) {
 	}
 	out.mu.Lock()
 	defer out.mu.Unlock()
-	return string(out.b), u.judge(ctx, err)
+	fell := u.judge(ctx, err)
+	if fell != nil && !began {
+		fell = &Unawakened{fell}
+	}
+	return string(out.b), fell
 }
 
 // judge speaks the grimdark words for how a command ended; nil is triumph.

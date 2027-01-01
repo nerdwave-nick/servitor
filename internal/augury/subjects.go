@@ -34,6 +34,7 @@ func (a *Augury) readSubjects(ctx context.Context, s *seer, opts Options) {
 		case *librarium.MachineSpirit:
 			switch {
 			case opts.unread(m):
+				a.Readings[i].Unread = true
 			case m.Auspex != nil && m.Auspex.Exalted:
 				if omens[i] = s.remembered(sub, opts); omens[i] != nil {
 					o := omens[i]

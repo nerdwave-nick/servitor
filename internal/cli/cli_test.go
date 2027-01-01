@@ -42,6 +42,7 @@ func newEnv(t *testing.T) *env {
 	t.Setenv("SERVITOR_NO_GRIMDARK", "")
 	t.Setenv("SERVITOR_CHRONICLE", "")
 	t.Setenv("XDG_STATE_HOME", e.state)
+	t.Setenv("SERVITOR_STATE", "")
 	stub := "#!/bin/sh\nprintf '%s\\n' \"$*\" >> " + filepath.Join(e.bin, "notified") + "\necho 7\n"
 	if err := os.WriteFile(filepath.Join(e.bin, "notify-send"), []byte(stub), 0o755); err != nil {
 		t.Fatal(err)

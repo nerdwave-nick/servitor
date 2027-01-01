@@ -57,6 +57,7 @@ func newHarness(t *testing.T) *harness {
 	h := &harness{t: t, dir: t.TempDir(), dataDir: t.TempDir(), inbox: make(chan tea.Msg, 64),
 		vigil: make(chan tea.Msg, 256)}
 	t.Setenv("XDG_STATE_HOME", t.TempDir())
+	t.Setenv("SERVITOR_STATE", "")
 	t.Setenv(librarium.EnvChronicle, "")
 	stubs := t.TempDir()
 	h.stub = filepath.Join(stubs, "heard")

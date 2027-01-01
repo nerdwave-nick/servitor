@@ -2,6 +2,8 @@ package augury
 
 import (
 	"context"
+	"errors"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
@@ -148,11 +150,20 @@ func (s *seer) bid(h *hearing, ms *librarium.MachineSpirit, opts Options) {
 }
 
 // omen is the omen word as it is compared: a number in its one plain form
-// when the omens are numbers, so that 0.50 is 0.5.
+// when the omens are numbers, so that 0.50 is 0.5. Devices commonly keep
+// fractions in 32 bits, so fractions alike in those are alike; whole numbers
+// are compared exactly.
 func (h hearing) omen(word string) string {
 	if h.numbered {
 		if x, err := strconv.ParseFloat(word, 64); err == nil {
-			return strconv.FormatFloat(x, 'f', -1, 64)
+			if x == 0 {
+				return "0" // and never "-0"
+			}
+			bits := 32
+			if x == math.Trunc(x) {
+				bits = 64
+			}
+			return strconv.FormatFloat(x, 'f', -1, bits)
 		}
 	}
 	return word
@@ -197,7 +208,11 @@ func (h hearing) scanned(ctx context.Context, places Places) readSpirit {
 		if h.scan.lament != nil {
 			r.lament = strings.TrimSpace(string(h.scan.lament.b))
 			if f == silent {
-				r.lament = "its patience ran out, or it could not be awakened"
+				why := "its patience ran out, or it could not be awakened"
+				if errors.Is(ctx.Err(), context.Canceled) {
+					why = "the invocation was halted"
+				}
+				r.lament = strings.TrimSpace(why + "\n" + r.lament)
 			}
 		}
 		return r
