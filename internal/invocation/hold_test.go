@@ -60,4 +60,18 @@ func TestSway_ThatTurnsExaltedDeedsAboutIsRefused(t *testing.T) {
 			t.Errorf("exalted %s: %v", tc.exalted, err)
 		}
 	}
+	// A subject that stays as it is sways nothing, and turns nothing about.
+	fx := newFixture(t)
+	r := fx.stateRite(t, `{"pattern": "Mark II", "aspects": ["on", "off"], "subjects": [`+mic+`,
+	  {"name": "x", "designation": "machine-spirit", "exalted": true, "enact": {"*": "true"}}, `+strings.Replace(preset, `, "introit": ["b"]`, "", 1)+`],
+	  "observances": [{"name": "a", "designation": "incantation", "exalted": true, "words": "true"}]}`)
+	inv, err := Prepare(r, Options{Aspect: "on", Readings: []Reading{{Omen: "off", Aspects: []string{"off"}}, {}, {Omen: "5", Aspects: []string{"on"}}},
+		Env: func(k string) (string, bool) { return rig.State, k == "SERVITOR_STATE" }})
+	var order []string
+	for _, f := range inv.Foresee() {
+		order = append(order, f.Subject+f.Observance)
+	}
+	if err != nil || !slices.Equal(order, []string{"a", "mic", "x", "preset"}) {
+		t.Errorf("foreseen %q, %v", order, err)
+	}
 }

@@ -42,31 +42,40 @@ func arranged(n int, before func(i, j int) bool) []int {
 }
 
 // arrange keeps every subject examined that can be proven once all is set,
-// orders them by their sway, and sets those a changing one sways among the
-// changing. The steps of those that stay unchanged are struck.
+// sets those a changing one sways among the changing, and orders the changing
+// by their sway. The steps of those that stay unchanged are struck: they sway
+// nothing, and keep their place.
 func (inv *Invocation) arrange(subjects []examined) (order []int) {
 	spirit := func(i int) *spiritStep {
 		s, _ := subjects[i].step.(*spiritStep)
 		return s
 	}
-	order = arranged(len(subjects), func(i, j int) bool {
+	// Sway passes on, so whatever is set by sway sways nothing that the one
+	// that sways it does not sway itself.
+	sways := func(i, j int) bool {
 		a, b := spirit(i), spirit(j)
-		return a != nil && b != nil && a.sways(b)
-	})
-	for at, i := range order {
+		return a != nil && b != nil && subjects[i].foresight.Plan.Changing && a.sways(b)
+	}
+	swayed := map[int]string{}
+	for j := range subjects {
+		for i := range subjects {
+			if sways(i, j) && !subjects[j].foresight.Plan.Changing && swayed[j] == "" {
+				swayed[j] = spirit(i).v.Subject
+			}
+		}
+	}
+	for j, by := range swayed {
+		sp := spirit(j).speech
+		subjects[j].foresight.Plan.Changing, subjects[j].foresight.Plan.Swayed, subjects[j].foresight.Speech = true, by, &sp
+	}
+	order = arranged(len(subjects), sways)
+	for _, i := range order {
 		f := subjects[i].foresight
 		switch step := subjects[i].step.(type) {
 		case *builtInSubject:
 			inv.builtIns = append(inv.builtIns, step)
 		case *spiritStep:
 			inv.spirits = append(inv.spirits, step)
-			for _, j := range order[:at] {
-				if by := spirit(j); !f.Plan.Changing && by != nil && by.sways(step) {
-					f.Plan.Changing, f.Plan.Swayed = true, by.v.Subject
-					sp := step.speech
-					f.Speech = &sp
-				}
-			}
 		}
 		if f != nil && !f.Plan.Changing {
 			subjects[i].step = nil
@@ -111,4 +120,8 @@ func (inv *Invocation) unordained(p *preflight, order []int, subjects []examined
 			}
 		}
 	}
+	p.index, p.subject = 0, subjects[order[0]].foresight.Subject
+	p.denounce("name", "the sway among the subjects turns exalted deeds of this rite about, which the exalted servitor "+
+		"performs in written order alone — write each subject after those that sway it")
+	p.subject = ""
 }

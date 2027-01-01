@@ -41,8 +41,8 @@ github.com/mattn/go-runewidth v0.0.30 h1:+KUuiDA4fF0R1p5FeueHefjDm+GIM+kWfFnDjyb
 github.com/mattn/go-runewidth v0.0.30/go.mod h1:3qAiGCV4Koz/yuveO58qUefmUTRm8r0IGEXZ9jeHp/8=
 github.com/muesli/cancelreader v0.2.2 h1:3I4Kt4BQjOR54NavqnDogx/MIoWBFa0StPA8ELUXHmA=
 github.com/muesli/cancelreader v0.2.2/go.mod h1:3XuTXfFS2VjM+HTLZY9Ak0l6eUKfijIfMUZ4EgX0QYo=
-github.com/nerdwave-nick/lexmechanic v0.1.1-0.20270101141300-f5e698688ee2 h1:3+HMyzekm7hYzXOWHfvr2i6inO7E8AdBpsAGjNv7nng=
-github.com/nerdwave-nick/lexmechanic v0.1.1-0.20270101141300-f5e698688ee2/go.mod h1:dK4Hkd6BarA6iK1hvN+6NxJlDMoh/ZAA/aWE/rCQcok=
+github.com/nerdwave-nick/lexmechanic v0.1.1-0.20270101142924-94abaef15c05 h1:WPf2EaBsQ6EKVyAtL4Kw0rik3nyHmAreg4utA/Bh7ak=
+github.com/nerdwave-nick/lexmechanic v0.1.1-0.20270101142924-94abaef15c05/go.mod h1:dK4Hkd6BarA6iK1hvN+6NxJlDMoh/ZAA/aWE/rCQcok=
 github.com/nerdwave-nick/nwcli v0.3.0 h1:VmquKICvuzwXLRendSQ5HEkSjijBgarMWUsLrFSYZwY=
 github.com/nerdwave-nick/nwcli v0.3.0/go.mod h1:c7Pmu5Vv7Mo1hZ5NtrUfKU18j0QkNcmD8NYZk+1z2cY=
 github.com/rivo/uniseg v0.4.7 h1:WUdvkW8uEhrYfLC4ZzdpI2ztxP1I582+49Oc5Mq64VQ=

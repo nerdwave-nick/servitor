@@ -2,6 +2,7 @@ package invocation
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 
@@ -98,6 +99,11 @@ func (p *preflight) builtIn(step performer) (*Foresight, performer) {
 // anything to change.
 type settler interface {
 	unsettled() (bool, error)
+	// altered tells whether what stands there is no longer what the pre-flight
+	// found, for a step that was never performed.
+	altered() (bool, error)
+	// place is the vessel or bound name it writes.
+	place() string
 }
 
 // builtInSubject is a changing sanctum, transcription or tether subject: it
@@ -112,14 +118,46 @@ type builtInSubject struct {
 	begun   bool
 }
 
-// drifted reports whether the subject bears its omen no more. One that
-// cannot be planned anew is not known to have drifted.
-func (s *builtInSubject) drifted() bool {
-	if s.planned == nil {
-		return false
+// drifted tells why the subject bears its omen no more, nil when it does. What
+// could be planned before and cannot be now was altered too: overwritten by
+// something the rite would not touch, or closed to it. A vessel transcribed
+// whole that a sanctum of the rite is then kept in is judged by the sanctum.
+func (inv *Invocation) drifted(s *builtInSubject) error {
+	if s.planned == nil || s.verse().Kind == librarium.KindTranscription && inv.shares(s, librarium.KindSanctum) {
+		return nil
 	}
 	unsettled, err := s.planned.unsettled()
-	return err == nil && unsettled
+	switch {
+	case err != nil:
+		return fmt.Errorf("another subject or observance of the rite, or another hand, altered it: %w", err)
+	case unsettled:
+		return errors.New("another subject or observance of the rite, or another hand, altered it")
+	}
+	return nil
+}
+
+// shares reports whether another built-in subject writes where s does; of
+// kind k, or of any when k is zero.
+func (inv *Invocation) shares(s *builtInSubject, k librarium.Kind) bool {
+	return slices.ContainsFunc(inv.builtIns, func(o *builtInSubject) bool {
+		return o != s && o.planned != nil && o.planned.place() == s.planned.place() && (k == 0 || o.verse().Kind == k)
+	})
+}
+
+// forsaken tells why the subject, never performed, no longer stands as it
+// stood before the invocation; nil when it does.
+func (inv *Invocation) forsaken(s *builtInSubject) error {
+	switch {
+	case s.idle:
+		return inv.drifted(s)
+	case s.begun || s.planned == nil || inv.shares(s, 0):
+		return nil
+	}
+	altered, err := s.planned.altered()
+	if err == nil && !altered {
+		return nil
+	}
+	return errors.New("another subject or observance of the rite, or another hand, altered it")
 }
 
 func (s *builtInSubject) wrapped() performer { return s.performer }
@@ -149,6 +187,21 @@ func (s *vesselStep) unsettled() (bool, error) {
 	c, err := s.plan(disk{})
 	return c.Changed(), err
 }
+
+func (s *vesselStep) altered() (bool, error) {
+	c, err := s.plan(disk{})
+	was := s.planned
+	return c.Existed != was.Existed || c.Before != was.Before || c.Existed && c.BeforeSeal != was.BeforeSeal, err
+}
+
+func (s *vesselStep) place() string { return s.planned.Path }
+
+func (t *tethered) altered() (bool, error) {
+	c, _, err := t.plan(disk{})
+	return c.From != t.planned.From || c.Displaced != t.planned.Displaced, err
+}
+
+func (t *tethered) place() string { return t.name }
 
 // unsettled plans the bond anew against the machine.
 func (t *tethered) unsettled() (bool, error) {

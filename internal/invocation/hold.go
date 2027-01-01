@@ -103,10 +103,9 @@ func (inv *Invocation) hold(ctx context.Context) (Verse, error) {
 			"that all is set: another subject or observance of the rite, or another hand, changed it", s.v.Subject, s.omen, shown)})
 	}
 	for _, b := range inv.builtIns {
-		if b.drifted() {
+		if why := inv.drifted(b); why != nil {
 			drifted = append(drifted, drift{b.index, b.verse(), fmt.Errorf("the subject %q bore the omen of the aspect %q, yet "+
-				"bears it no more now that all is set: another subject or observance of the rite, or another hand, "+
-				"altered it", b.verse().Subject, b.aspect)})
+				"bears it no more now that all is set: %w", b.verse().Subject, b.aspect, why)})
 		}
 	}
 	if len(drifted) == 0 {
@@ -123,39 +122,94 @@ func (inv *Invocation) hold(ctx context.Context) (Verse, error) {
 func (inv *Invocation) restore(out *Outcome) {
 	ctx := context.Background()
 	readings := inv.readAll(func(s *spiritStep) Reading { return s.seen(ctx) })
-	restored := false
-	for i, s := range inv.spirits { // in the order of their sway
-		if !s.legible() {
-			continue
+	restored := 0
+	for _, i := range arranged(len(inv.spirits), func(i, j int) bool { return inv.spirits[i].sways(inv.spirits[j]) }) {
+		s := inv.spirits[i]
+		if !s.legible() || !s.before.heard() && !s.begun {
+			continue // what it showed before is not known, so nothing tells a change
 		}
 		now := readings[i]
-		if restored {
+		if restored > 0 {
 			now = s.seen(ctx) // one restored before it may sway it
 		}
-		if !now.heard() {
-			if !s.begun {
-				s.last = Reading{}
+		whole, err := s.whole(ctx, now)
+		switch {
+		case whole:
+			if out.fell(s.v) { // its own reversion fell, yet another brought it back
+				out.told(Reversion{Verse: s.v, Output: s.unsaid})
 			}
-			continue
+		case err != nil:
+			out.told(Reversion{Verse: s.v, Heresy: err})
+		case s.restorable():
+			out.told(Reversion{Verse: s.v, Heresy: s.reinstate(ctx), Output: s.unsaid})
+			restored++
 		}
-		s.last = now
-		if alike(now, s.before) || !s.restorable() {
-			continue
+	}
+	if restored > 1 { // the last restored may have undone the first
+		for i, now := range inv.readAll(func(s *spiritStep) Reading { return s.seen(ctx) }) {
+			s := inv.spirits[i]
+			if !s.legible() || !now.heard() || !s.restorable() || out.fell(s.v) {
+				continue
+			}
+			if whole, _ := s.whole(ctx, now); !whole {
+				out.told(Reversion{Verse: s.v, Heresy: fmt.Errorf("the subject %q was restored, yet the restoration of another "+
+					"undid it", s.v.Subject)})
+			}
 		}
-		err := s.reinstate(ctx)
-		restored = true
-		out.told(Reversion{Verse: s.v, Heresy: err, Output: s.unsaid})
 	}
 	for _, b := range inv.builtIns {
-		if b.idle && b.drifted() {
-			out.told(Reversion{Verse: b.verse(), Heresy: fmt.Errorf("the subject %q was altered though this invocation never "+
-				"set it, so what it held before was not kept and cannot be restored", b.verse().Subject)})
+		if why := inv.forsaken(b); why != nil {
+			out.told(Reversion{Verse: b.verse(), Heresy: fmt.Errorf("the subject %q no longer stands as it stood before, and "+
+				"this invocation never set it, so what it held was not kept and cannot be restored: %w", b.verse().Subject, why)})
 		}
 	}
 	out.Verdict = Reverted
 	if slices.ContainsFunc(out.Reversions, func(r Reversion) bool { return r.Heresy != nil }) {
 		out.Verdict = Faltered
 	}
+}
+
+// whole reports whether the subject, now read to show now, shows what it
+// showed before the invocation; an error tells why that can be neither told
+// nor mended.
+func (s *spiritStep) whole(ctx context.Context, now Reading) (bool, error) {
+	if !now.heard() {
+		if s.begun { // its own reversion told all there is to tell
+			return false, nil
+		}
+		s.last = Reading{}
+		return false, fmt.Errorf("the subject %q can be read no more, so none can tell whether it still shows what it "+
+			"showed before", s.v.Subject)
+	}
+	s.last = now
+	if s.begun && s.tried() {
+		// Its trials prove what it was restored to, whatever its scan prints.
+		got := s.opts.Reader(ctx, s.index)
+		if slices.ContainsFunc(s.before.Aspects, func(a string) bool { return slices.Contains(got.Aspects, a) }) {
+			s.last = got
+			return true, nil
+		}
+		return false, nil
+	}
+	if alike(now, s.before) {
+		return true, nil
+	}
+	if !s.begun && !s.restorable() {
+		return false, fmt.Errorf("the subject %q no longer shows the omen %q it showed before, and no enact words are written "+
+			"for an omen no aspect declares", s.v.Subject, s.before.Omen)
+	}
+	return false, nil
+}
+
+// tried reports whether the subject has both a scan that reads it and trials
+// that prove it.
+func (s *spiritStep) tried() bool {
+	return s.ms.Auspex != nil && s.ms.Auspex.Scan != "" && !s.ms.Auspex.Trials.IsZero()
+}
+
+// fell reports whether the reversion of v fell.
+func (o *Outcome) fell(v Verse) bool {
+	return slices.ContainsFunc(o.Reversions, func(r Reversion) bool { return r.Subject == v.Subject && r.Heresy != nil })
 }
 
 // told keeps the last word on each subject: one restored anew replaces what
@@ -197,7 +251,7 @@ func (s *spiritStep) reinstate(ctx context.Context) error {
 	if err := s.reenact(omen); err != nil {
 		return err
 	}
-	if s.last = s.seen(ctx); !alike(s.last, s.before) {
+	if whole, _ := s.whole(ctx, s.seen(ctx)); !whole {
 		shown := s.last.Omen
 		s.last = Reading{}
 		return fmt.Errorf("the subject %q shows the omen %q once restored; it showed %q before", s.v.Subject, shown, omen)

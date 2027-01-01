@@ -648,8 +648,10 @@ An incantation, of an observance or an edict, bids one in place of `words`:
   preset brings its own mutes. The lexicon tells which sway which, so the
   order of your subjects does not matter: the preset is set first, then the
   mute is read anew and set if it needs to be, even when it was right before.
-  (Only a subject that opens or closes the way to the others, such as a
-  connection, is written first or last.) An incantation of an
+  What opens or closes the way to the others, such as a connection, is no
+  subject but an observance of theirs: an introit `["connection", "enact",
+  "active"]`, and a recessional `["connection", "enact", "paused"]` guarded by
+  `to`. An incantation of an
   observance is spoken where it is written; should it undo a subject, the
   rite falls.
 * **Consent.** Some deeds have a price, such as the loss of what was never

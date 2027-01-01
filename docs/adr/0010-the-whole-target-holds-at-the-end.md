@@ -31,8 +31,12 @@ carries no meaning, and the declared target holds at the end of a triumph.
   invocation is restored, each after those that sway it. That covers what an
   observance, another subject or the first phase itself changed.
 - **What cannot be restored is told**, and the verdict is `faltered`: a vessel this
-  invocation never wrote, whose former scripture it therefore did not keep, and
-  an exalted subject the exalted servitor did not set itself.
+  invocation never wrote, whose former scripture it therefore did not keep; an
+  exalted subject the exalted servitor did not set itself; a machine-spirit that
+  could be read before and can be no more; and one that showed an omen its enact
+  words do not know.
+- **A transcription whose vessel then holds a sanctum of the same rite** is judged
+  by the sanctum, for the two are written to work together.
 - **Exalted deeds keep their written order.** The exalted servitor performs in no
   other (ADR 0008), so a rite in which sway would turn exalted deeds about is
   refused in the pre-flight, which says what to write first.
@@ -55,5 +59,6 @@ carries no meaning, and the declared target holds at the end of a triumph.
 - Two subjects that undo each other, or an observance that undoes a subject, now
   make the rite fall, where it triumphed before.
 - A machine-spirit that makes others readable or unreadable, such as a connection,
-  cannot express that as sway, for it depends on its omen: write it first when it
-  opens the way, and last when it closes it.
+  cannot express that as sway, for it depends on its omen. Let it be no subject
+  but observances of the others: an introit that opens the way, and a recessional
+  that closes it, guarded by `to`.

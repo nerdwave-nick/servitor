@@ -182,12 +182,17 @@ func TestHold_ASubjectOfSeveralOmensIsRestored(t *testing.T) {
 // A vessel another step overwrote is a fall: one this invocation wrote is
 // restored, and one it never wrote is told to be beyond restoring.
 func TestHold_AVesselOverwrittenIsAFall(t *testing.T) {
-	for before, verdict := range map[string]invocation.Verdict{"two": invocation.Reverted, "one": invocation.Faltered} {
+	for _, tc := range []struct {
+		before  string
+		verdict invocation.Verdict
+		zeal    string
+	}{{"two", invocation.Reverted, "true"}, {"one", invocation.Faltered, "true"}, {"two", invocation.Reverted, "false"}, {"one", invocation.Faltered, "false"}} {
+		before, verdict := tc.before, tc.verdict
 		fx := newFixture(t)
 		v := fx.vessel("v.conf", before)
 		fx.vessel("c", "two\n")
 		c := strings.Replace(kept(fx.data, "c", ""), `"enact"`, `"recessional": ["after"], "enact"`, 1)
-		fx.rite("quarrel", quarrel("echo drift > "+v, `{"name": "v", "designation": "transcription", "vessel": "`+v+`", "omens": {"*": "{{aspect}}"}, "zeal": true}`, c))
+		fx.rite("quarrel", quarrel("echo drift > "+v, `{"name": "v", "designation": "transcription", "vessel": "`+v+`", "omens": {"*": "{{aspect}}"}, "zeal": `+tc.zeal+`}`, c))
 		res, err := invoke(t, fx, "quarrel", "one", false)
 		if err != nil || res.Outcome.Verdict != verdict || res.Outcome.Fell.Subject != "v" {
 			t.Errorf("v held %s: %+v, %v", before, res.Outcome, err)
@@ -214,5 +219,88 @@ func TestHold_ReadsTogether(t *testing.T) {
 	}
 	if took := time.Since(start); took > 1400*time.Millisecond {
 		t.Errorf("six readings of 0.3s, before and after, took %v", took)
+	}
+}
+
+// A transcription and a sanctum kept in its vessel work together, as ever.
+func TestHold_ASanctumInATranscribedVesselIsNoQuarrel(t *testing.T) {
+	fx := newFixture(t)
+	v := filepath.Join(fx.data, "v.conf")
+	fx.rite("base", `{"pattern": "Mark II", "aspects": ["one", "two"], "subjects": [
+	  {"name": "base", "designation": "transcription", "vessel": "`+v+`", "omens": {"*": "base {{aspect}}\n"}, "zeal": true},
+	  {"name": "part", "designation": "sanctum", "vessel": "`+v+`", "omens": {"*": "part {{aspect}}"}}]}`)
+	for _, aspect := range []string{"one", "two"} {
+		if res, err := invoke(t, fx, "base", aspect, false); err != nil || res.Outcome.Verdict != invocation.Triumph {
+			t.Errorf("%s: %+v, %v", aspect, res.Outcome, err)
+		}
+	}
+	if got := fx.read(v); !strings.Contains(got, "base two") || !strings.Contains(got, "part two") {
+		t.Errorf("the vessel holds %q", got)
+	}
+}
+
+// What can't be known or mended after a fall is told, never hidden.
+func TestHold_WhatCannotBeMendedIsTold(t *testing.T) {
+	for name, tc := range map[string]struct{ harm, want string }{
+		"read no more":    {"rm $A", "can be read no more"},
+		"undeclared omen": {"echo three > $A", "no enact words are written"},
+	} {
+		fx := newFixture(t)
+		a := fx.vessel("a", "one\n")
+		if name == "undeclared omen" {
+			fx.vessel("a", "odd\n")
+		}
+		fx.vessel("c", "two\n")
+		c := strings.Replace(kept(fx.data, "c", ""), `"enact"`, `"recessional": ["after"], "enact"`, 1)
+		fx.rite("quarrel", quarrel(strings.ReplaceAll(tc.harm, "$A", a)+"; exit 1", c, kept(fx.data, "a", "")))
+		res, err := invoke(t, fx, "quarrel", "one", false)
+		if err != nil || res.Outcome.Verdict != invocation.Faltered {
+			t.Errorf("%s: %+v, %v", name, res.Outcome, err)
+			continue
+		}
+		i := slices.IndexFunc(res.Outcome.Reversions, func(r invocation.Reversion) bool { return r.Subject == "a" })
+		if i < 0 || !strings.Contains(res.Outcome.Reversions[i].Heresy.Error(), tc.want) {
+			t.Errorf("%s: %+v", name, res.Outcome.Reversions)
+		}
+	}
+	// A changing vessel whose turn never came.
+	fx := newFixture(t)
+	v := fx.vessel("v.conf", "two")
+	fx.vessel("c", "two\n")
+	c := strings.Replace(kept(fx.data, "c", ""), `"enact"`, `"recessional": ["after"], "enact"`, 1)
+	fx.rite("quarrel", quarrel("echo harm > "+v+"; exit 1", c, `{"name": "v", "designation": "transcription", "vessel": "`+v+`", "omens": {"*": "{{aspect}}"}, "zeal": true}`))
+	if res, err := invoke(t, fx, "quarrel", "one", false); err != nil || res.Outcome.Verdict != invocation.Faltered {
+		t.Errorf("a vessel whose turn never came: %+v, %v", res.Outcome, err)
+	}
+}
+
+// A restoration that undoes another is told.
+func TestHold_RestorationsThatQuarrelAreTold(t *testing.T) {
+	fx := newFixture(t)
+	fx.vessel("a", "one\n")
+	fx.vessel("b", "one\n")
+	fx.vessel("c", "two\n")
+	c := strings.Replace(kept(fx.data, "c", ""), `"enact"`, `"recessional": ["after"], "enact"`, 1)
+	fx.rite("quarrel", quarrel("echo two | tee "+fx.data+"/a "+fx.data+"/b", kept(fx.data, "a", ""), kept(fx.data, "b", "; echo two > "+fx.data+"/a"), c))
+	if res, err := invoke(t, fx, "quarrel", "one", false); err != nil || res.Outcome.Verdict != invocation.Faltered || reversions(res.Outcome)["a"] {
+		t.Errorf("%+v, %v", res.Outcome, err)
+	}
+}
+
+// A connection that opens and closes the way is an observance of what needs
+// it, and serves both directions.
+func TestHold_AConnectionAsObservancesServesBothAspects(t *testing.T) {
+	fx, rig := enlisted(t)
+	way := "test ! -e " + rig.Hall + "/away-2B || mv " + rig.Hall + "/away-2B " + rig.Hall + "/mute-2B"
+	fx.rite("desk", `{"pattern": "Mark II", "aspects": ["away", "here"], "observances": [
+	    {"name": "open", "designation": "incantation", "words": "`+way+`"},
+	    {"name": "close", "designation": "incantation", "to": ["away"], "words": "mv `+rig.Hall+`/mute-2B `+rig.Hall+`/away-2B"}],
+	  "subjects": [{"name": "microphone", "designation": "machine-spirit", "lexmechanic": "rig", "spirit": ["mute", "2B"],
+	    "omens": {"away": "on", "here": "off"}, "introit": ["open"], "recessional": ["close"]}]}`)
+	for _, step := range [][3]string{{"away", "away-2B", "on"}, {"away", "away-2B", "on"}, {"here", "mute-2B", "off"}, {"away", "away-2B", "on"}} {
+		res, err := invoke(t, fx, "desk", step[0], false)
+		if err != nil || res.Outcome.Verdict != invocation.Triumph || rig.Get(step[1]) != step[2] {
+			t.Errorf("into %s: %+v, %v", step[0], res.Outcome, err)
+		}
 	}
 }
