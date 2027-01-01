@@ -40,6 +40,9 @@ func (f *form) view() string {
 		case fl.hint != "" && focused && !f.cramped():
 			b.WriteString(f.told(t.dim.Render(fl.hint)))
 		}
+		if fl.unfit != "" && !fl.amended() {
+			b.WriteString(f.told(t.warn.Render(fl.unfit)))
+		}
 		if fl.note != "" && (focused || !f.cramped()) {
 			b.WriteString(f.told(t.warn.Render(fl.note)))
 		}

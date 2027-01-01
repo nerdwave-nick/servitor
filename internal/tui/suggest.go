@@ -154,7 +154,7 @@ func (fl *field) typed() {
 		return
 	case fl.free:
 		worst = rankSpelled
-	case fl.loose:
+	case fl.loose, fl.exacting:
 		worst = rankBegun
 	}
 	if now == "" || rank(m[0], now) <= worst {

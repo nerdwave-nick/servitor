@@ -35,11 +35,25 @@ type field struct {
 	walked           bool    // it was walked to, and not only found
 	was              string  // what the field held when it was shown
 	heeded           bool    // an amendment of it was kept since
+	unfit            string  // why what it held does not fit, told until it is amended
+	exacting         bool    // only an offer that begins with what is typed is found by typing
 	loose            bool    // more words may be known than are offered
 	vouched          string  // a word no offer spells, kept as typed
 	taken            bool    // what is written is an offer, and was not amended since
 	optional         bool    // left empty, it stays so
 	free             bool    // what is typed stands, unless an offer is walked to
+}
+
+// succeed takes the place of before, the same field of a page drawn anew, and
+// remembers that its master amended it.
+func (f *field) succeed(before *field) {
+	if before == nil || before.kind != f.kind || before.value() != f.value() {
+		return
+	}
+	f.heeded, f.vouched, f.err = before.heeded, before.vouched, before.err
+	if before.amended() {
+		f.was = before.was
+	}
 }
 
 // amended reports whether the field was amended since it was shown.
@@ -128,6 +142,9 @@ func (f *form) setPlaceholder(key, placeholder string) {
 
 // field is the field with key, nil when the form bears none.
 func (f *form) field(key string) *field {
+	if f == nil {
+		return nil
+	}
 	for _, fl := range f.fields {
 		if fl.key == key {
 			return fl

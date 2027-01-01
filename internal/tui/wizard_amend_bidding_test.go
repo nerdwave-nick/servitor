@@ -118,6 +118,99 @@ func TestWizard_SealingAPageTakesWhatWasChosen(t *testing.T) {
 	h.mustShow("It bids rig block 1a")
 }
 
+// What is written where the scripture held nothing is an amendment.
+func TestWizard_WhatWasLackingIsWritten(t *testing.T) {
+	h, _ := withRig(t)
+	h.onSubject("short", subject("x", "rig", `["mute"]`, `{"a": "on", "b": "off"}`))
+	h.mustShow("no longer fits what is enlisted")
+	h.focusOn("op:0")
+	h.typeText("2B")
+	h.mustNotShow("no longer fits")
+	h.keys("ctrl+s")
+	h.mustShow("It bids rig mute 2B")
+	h.keys("ctrl+s", "ctrl+s")
+	if got := h.sealed("short").Subjects[0].Matter.(*librarium.MachineSpirit).Bidding.String(); got != "rig mute 2B" {
+		t.Errorf("it bids %s", got)
+	}
+}
+
+// Enlisted elsewhere while the page stands, its words are told apart anew.
+func TestWizard_EnlistedWhileThePageStands(t *testing.T) {
+	h, rig := withRig(t)
+	file := filepath.Join(rig.State, "lexmechanics", "rig.json")
+	if err := os.Rename(file, file+".away"); err != nil {
+		t.Fatal(err)
+	}
+	h.onSubject("late", subject("x", "rig", `["mute", "2B"]`, `{"a": "on", "b": "off"}`))
+	h.mustShow("It is not enlisted")
+	if err := os.Rename(file+".away", file); err != nil {
+		t.Fatal(err)
+	}
+	h.keys("ctrl+r")
+	h.mustShow("Row of mute")
+	h.mustNotShow("Further words")
+	h.focusOn("op:0")
+	h.keys("ctrl+u")
+	h.typeText("1A")
+	h.keys("ctrl+s")
+	h.mustShow("It bids rig mute 1A")
+	h.mustNotShow("1A 2B")
+}
+
+// The device that came back tells more than it did.
+func TestWizard_WhatWasToldInPartIsAskedAgain(t *testing.T) {
+	h, rig := withRig(t)
+	rig.Set("cells", "drive\tan alias")
+	h.onRite("stage")
+	h.keys("a", "5", "enter")
+	h.typeText("block")
+	h.keys("enter")
+	h.answers()
+	h.mustShow("drive")
+	h.typeText("1a")
+	rig.Set("cells", "drive\tan alias\n1B/1\treverb")
+	h.keys("ctrl+r")
+	h.answers()
+	h.keys("ctrl+s")
+	h.mustShow(`it offers no "1a"`) // it is still known to be typed
+	h.keys("ctrl+u")
+	h.mustShow("1B/1", "reverb")
+}
+
+// An operand in brackets may be left out.
+func TestWizard_AnOptionalWordMayBeLeftOut(t *testing.T) {
+	h, _ := withRig(t)
+	h.keys("n")
+	h.typeText("advance")
+	h.keys("tab", "tab", "space", "ctrl+s")
+	for _, n := range []string{"", "3"} {
+		h.keys("a", "3", "enter")
+		h.typeText("preset")
+		h.keys("enter")
+		h.typeText("skip")
+		h.keys("enter")
+		h.mustShow("Optional. A number at least 1")
+		h.typeText(n)
+		h.keys("ctrl+s")
+	}
+	h.mustShow("rig preset skip", "rig preset skip 3")
+	h.keys("enter") // amended, it is found fit
+	h.mustNotShow("no longer fits")
+}
+
+// The omens of another machine-spirit are judged, and told at once.
+func TestWizard_OmensOfAnotherSpiritAreJudged(t *testing.T) {
+	h, _ := withRig(t)
+	h.onSubject("turn", subject("x", "rig", `["mute", "2B"]`, `{"a": "on", "b": "off"}`))
+	h.focusOn("spirit")
+	h.keys("ctrl+u")
+	h.typeText("scene")
+	h.keys("enter", "ctrl+s", "ctrl+s")
+	h.mustShow("It does not fit what is bidden")
+	h.keys("ctrl+s")
+	h.mustShow(`Omen of aspect "a"`, `it cannot be "on"`)
+}
+
 // Each lexmechanic is asked for itself.
 func TestWizard_AnotherLexmechanicIsAskedAnew(t *testing.T) {
 	h, rig := withRig(t)
@@ -168,12 +261,24 @@ func TestWizard_AnUnenlistedLexmechanicIsWrittenInFull(t *testing.T) {
 	h.onRite("stage")
 	h.keys("a", "5", "ctrl+u")
 	h.typeText("distant")
-	h.mustShow("It is not enlisted", "Spirit, one word per line")
+	h.mustShow("It is not enlisted", "Spirit, one word per line", `speak "distant lex enlist"`)
 	h.keys("ctrl+s")
 	h.mustShow("name at least a machine-spirit")
 	h.typeText("dial")
 	h.keys("ctrl+s")
 	h.mustShow("It bids distant dial")
+}
+
+// A name held within an enlisted one is not taken for it.
+func TestWizard_ANameWithinAnotherIsItsOwn(t *testing.T) {
+	h, _ := withRig(t)
+	h.onRite("stage")
+	h.keys("a", "5", "ctrl+u")
+	h.typeText("ig")
+	h.keys("enter")
+	if got := h.m.screen.(*wizard).form.get("lexmechanic"); got != "ig" {
+		t.Errorf("it became %q", got)
+	}
 }
 
 // Words that no line can show are kept as they were written.

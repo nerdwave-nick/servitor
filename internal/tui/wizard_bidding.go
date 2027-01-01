@@ -43,23 +43,32 @@ type bidding struct {
 	sure   bool // the next ctrl+r awakens a binary that was altered
 }
 
-// kept reports whether the words are still those the scripture held.
-func (b *bidding) kept() bool {
+// kept reports whether what is bidden is still what the scripture held: every
+// word of the choices made, and none beside them.
+func (w *wizard) kept() bool {
+	b := w.bid
 	if len(b.spirit) == 0 {
 		return false
 	}
-	for k, v := range b.held {
-		if b.words[k] != v {
-			return false
+	lex, at := b.words["lexmechanic"], w.wordsAt()
+	s, _ := w.bidSpirit()
+	chosen := func(k string) bool {
+		return k == "lexmechanic" || k == "raw" || k == spiritKey(lex) || k == deedKey(lex, s.Name) || strings.HasPrefix(k, at)
+	}
+	for _, words := range []map[string]string{b.held, b.words} {
+		for k := range words {
+			if chosen(k) && b.words[k] != b.held[k] {
+				return false
+			}
 		}
 	}
 	return true
 }
 
 // unlessKept judges a word by v, unless the scripture held it already.
-func (b *bidding) unlessKept(v func(string) error) func(string) error {
+func (w *wizard) unlessKept(v func(string) error) func(string) error {
 	return func(s string) error {
-		if err := v(s); err != nil && !b.kept() {
+		if err := v(s); err != nil && !w.kept() {
 			return err
 		}
 		return nil
@@ -119,20 +128,32 @@ func (w *wizard) openBidding() {
 	if len(held.Spirit) == 0 {
 		return
 	}
-	b.words["raw"] = strings.Join(held.Spirit, "\n")
-	spirit, rest := held.Spirit[0], held.Spirit[1:]
-	b.words[spiritKey(lex)] = spirit
+	b.spirit = slices.Clone(held.Spirit)
+	w.split(b.spirit)
+	b.held = copyMap(b.words)
+}
+
+// split writes the words of spirit where the choices they make keep them.
+func (w *wizard) split(spirit []string) {
+	b := w.bid
+	lex := b.words["lexmechanic"]
+	b.words["raw"] = strings.Join(spirit, "\n")
+	if len(spirit) == 0 {
+		return
+	}
+	name, rest := spirit[0], spirit[1:]
+	b.words[spiritKey(lex)] = name
 	deed := ""
 	if w.speaks() && len(rest) > 0 {
 		deed, rest = rest[0], rest[1:]
-		b.words[deedKey(lex, spirit)] = deed
+		b.words[deedKey(lex, name)] = deed
 	}
-	k := wordKey(lex, spirit, deed)
+	k := wordKey(lex, name, deed)
+	maps.DeleteFunc(b.words, func(key, _ string) bool { return strings.HasPrefix(key, k) })
 	for i, word := range rest {
 		b.words[k+fmt.Sprint(i)] = word
 	}
 	b.words[k+"more"] = strings.Join(rest[min(len(rest), len(w.operands())):], "\n")
-	b.held, b.spirit = copyMap(b.words), slices.Clone(held.Spirit)
 }
 
 // judgeHeld tells whether the lexmechanic, as it is enlisted now, still knows
@@ -165,11 +186,12 @@ func (w *wizard) judgeHeld() {
 		b.unfit = fmt.Errorf("the machine-spirit %q can only be read", s.Name)
 		return
 	}
-	if len(rest) < len(ops) || len(rest) > len(ops) && !further {
-		b.unfit = fmt.Errorf("it takes %d words there, and %d stand written", len(ops), len(rest))
+	needed := len(slices.DeleteFunc(slices.Clone(ops), func(op lexmechanica.Operand) bool { return op.Optional }))
+	if len(rest) < needed || len(rest) > len(ops) && !further {
+		b.unfit = fmt.Errorf("the words after its name should number %d, not %d", len(ops), len(rest))
 		return
 	}
-	for i, op := range ops {
+	for i, op := range ops[:min(len(ops), len(rest))] {
 		if err := fitting(op.Value)(rest[i]); err != nil {
 			b.unfit = err
 			return
@@ -269,7 +291,10 @@ func (w *wizard) unknown(name string) string {
 // machine-spirit, what tells it apart or the incantation and what that is
 // offered, each from what the lexmechanic itself knows.
 func (w *wizard) biddingPage(m *model) tea.Cmd {
-	f := newForm(m.t)
+	f, before := newForm(m.t), w.form
+	if w.page != pageBidding {
+		before = nil
+	}
 	b := w.bid
 	b.shape = w.bidShape()
 	var lexes []offer
@@ -286,6 +311,7 @@ func (w *wizard) biddingPage(m *model) tea.Cmd {
 			}
 			return nil
 		})
+	lex.exacting = true // another name may well hold this one
 	e := w.lexmechanic()
 	switch {
 	case w.unenlisted():
@@ -311,6 +337,9 @@ func (w *wizard) biddingPage(m *model) tea.Cmd {
 		f.addText("patience", "Patience", w.work.fixed["patience"], "", "Optional. How long it may labour when read or set, such as 10s.",
 			validPatience)
 	}
+	for _, fl := range f.fields {
+		fl.succeed(before.field(fl.key))
+	}
 	cmd := w.setForm(m, pageBidding, 0, f)
 	w.told()
 	return tea.Batch(cmd, w.consult(m))
@@ -326,11 +355,8 @@ func (w *wizard) spiritFields(f *form, e *lexmechanica.Enlisted) {
 		}
 	}
 	held := b.words[spiritKey(e.Name())]
-	fl := f.addSuggest("spirit", "Machine-spirit", held, "", "What of it is read and set.", spirits,
-		b.unlessKept(among("machine-spirit", spirits)))
-	if b.unfit != nil && b.kept() {
-		fl.note = "Its scripture no longer fits what is enlisted: " + b.unfit.Error() + ". The rite cannot be sealed until it is amended."
-	}
+	f.addSuggest("spirit", "Machine-spirit", held, "", "What of it is read and set.", spirits,
+		w.unlessKept(among("machine-spirit", spirits)))
 	s, ok := w.bidSpirit()
 	if !ok {
 		return
@@ -341,19 +367,19 @@ func (w *wizard) spiritFields(f *form, e *lexmechanica.Enlisted) {
 			deeds = append(deeds, offer{d.Name, d.Summary})
 		}
 		f.addSuggest("deed", "Incantation", b.words[deedKey(e.Name(), s.Name)], "", "What it is bidden to do.", deeds,
-			b.unlessKept(among("incantation", deeds)))
+			w.unlessKept(among("incantation", deeds)))
 		if _, ok := w.bidDeed(); !ok {
 			return
 		}
 	}
 	k := w.wordsAt()
 	for i, op := range w.operands() {
-		w.operandField(f, fmt.Sprintf("op:%d", i), titled(op.Name)+" of "+s.Name, b.word(k, i), op.Value)
+		w.operandField(f, fmt.Sprintf("op:%d", i), titled(op.Name)+" of "+s.Name, b.word(k, i), op, i)
 	}
 	if d, _ := w.bidDeed(); d.Further || b.words[k+"more"] != "" {
 		f.addArea("more", "Further words, one per line", b.words[k+"more"], "Handed over after the others, each as one word.")
 		if !d.Further {
-			f.fields[len(f.fields)-1].validate = b.unlessKept(func(s string) error {
+			f.fields[len(f.fields)-1].validate = w.unlessKept(func(s string) error {
 				if strings.TrimSpace(s) != "" {
 					return errors.New("it takes no further words; strike them")
 				}
@@ -374,7 +400,8 @@ func titled(name string) string {
 
 // operandField offers one word of value v: its choices, what the
 // lexmechanic itself offers, or a number within its bounds.
-func (w *wizard) operandField(f *form, key, label, held string, v nwcli.ValueDescription) {
+func (w *wizard) operandField(f *form, key, label, held string, op lexmechanica.Operand, at int) {
+	v := op.Value
 	hint := "Type to narrow what is offered."
 	if asked := lexmechanica.Asked(v); asked != "" {
 		hint = strings.ToUpper(asked[:1]) + asked[1:] + "."
@@ -382,7 +409,21 @@ func (w *wizard) operandField(f *form, key, label, held string, v nwcli.ValueDes
 	if len(w.d.keys()) > 0 {
 		hint += " An inscription may stand here too."
 	}
-	fl := f.addSuggest(key, label, held, "", hint, w.offersOf(v, nil, ""), w.bid.unlessKept(fitting(v)))
+	judge := fitting(v)
+	if op.Optional {
+		hint = "Optional. " + hint
+		judge = func(s string) error {
+			if strings.TrimSpace(s) != "" {
+				return fitting(v)(s)
+			}
+			if strings.TrimSpace(f.get(fmt.Sprintf("op:%d", at+1))) != "" {
+				return errors.New("it must be spoken before the word that follows it")
+			}
+			return nil
+		}
+	}
+	fl := f.addSuggest(key, label, held, "", hint, w.offersOf(v, nil, ""), w.unlessKept(judge))
+	fl.optional = op.Optional
 	suited(fl, v)
 }
 
@@ -480,7 +521,7 @@ func (w *wizard) keepBidding() {
 // bidden are the words that follow the name of the lexmechanic.
 func (w *wizard) bidden(e *lexmechanica.Enlisted) []string {
 	b := w.bid
-	if b.kept() {
+	if w.kept() {
 		return slices.Clone(b.spirit)
 	}
 	if e == nil || w.lexmechanic() == nil {
@@ -700,6 +741,16 @@ func (w *wizard) told() {
 	if f == nil || w.bid == nil {
 		return
 	}
+	if w.page == pageBidding {
+		unfit := ""
+		if w.bid.unfit != nil && w.kept() {
+			unfit = "Its scripture no longer fits what is enlisted: " + w.bid.unfit.Error() + ". The rite cannot be sealed until it is amended."
+		}
+		f.noting("spirit", unfit)
+	}
+	if w.page == pageBidding && w.unenlisted() {
+		f.noting("lexmechanic", w.unknown(w.bid.words["lexmechanic"]))
+	}
 	s, _ := w.bidSpirit()
 	shows := ""
 	if facets, ok := w.facets(); ok {
@@ -796,14 +847,14 @@ func (g biddenOmens) page(f *form) {
 			words = append(words, itself)
 		}
 		fl = f.addSuggest(key, label, held, "", hint, words, func(s string) error {
-			if held != "" && !fl.amended() {
+			if held != "" && !fl.amended() && g.w.kept() {
 				return nil // as its scripture holds it
 			}
 			return validate(s)
 		})
 		if held != "" {
 			if err := fitting(v)(held); err != nil {
-				fl.note = "It no longer fits what is enlisted: " + err.Error() + ". The rite cannot be sealed until it is amended."
+				fl.unfit = "It does not fit what is bidden: " + err.Error() + ". The rite cannot be sealed until it is amended."
 			}
 		}
 		// An empty field says something here, so nothing is taken unasked.
@@ -906,11 +957,23 @@ func (w *wizard) again(m *model) tea.Cmd {
 	return w.redraw(m)
 }
 
-// refresh reads the enlistments again, and forgets what was not told.
+// refresh reads the enlistments again, and forgets what was told before: a
+// lexmechanic whose device was away tells less, and not that it does.
 func (w *wizard) refresh() {
 	b := w.bid
+	if w.page == pageBidding && w.form != nil {
+		w.keepBidding()
+	}
+	kept, was, bidden := w.kept(), w.lexmechanic(), w.bidden(w.lexmechanic())
 	b.enlisted, b.laments = lexmechanica.Enlistments(nil)
-	maps.DeleteFunc(b.asked, func(_ string, a *answer) bool { return a.done && a.err != nil })
+	maps.DeleteFunc(b.asked, func(_ string, a *answer) bool { return a.done })
+	switch now := w.lexmechanic(); {
+	case kept: // its words may be told apart otherwise now
+		w.split(b.spirit)
+		b.held = copyMap(b.words)
+	case (was == nil) != (now == nil):
+		w.split(bidden)
+	}
 	w.judgeHeld()
 }
 

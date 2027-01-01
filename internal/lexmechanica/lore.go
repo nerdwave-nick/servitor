@@ -29,6 +29,8 @@ import (
 type Operand struct {
 	Name  string
 	Value nwcli.ValueDescription
+	// Optional tells that it may be left out, by the brackets of its usage.
+	Optional bool
 }
 
 // Incanted is an incantation of a machine-spirit, or its enact, as an edict
@@ -149,7 +151,7 @@ func operands(c *nwcli.CommandDescription) []Operand {
 	for _, p := range c.Operands.Positions {
 		v := p.Value
 		v.Choices = slices.DeleteFunc(slices.Clone(v.Choices), func(c string) bool { return c == "" || c != plain(c) })
-		out = append(out, Operand{Name: plain(p.Name), Value: v})
+		out = append(out, Operand{Name: plain(p.Name), Value: v, Optional: strings.Contains(c.Operands.Usage, "["+p.Name)})
 	}
 	return out
 }
