@@ -302,6 +302,20 @@ func TestSuggest_RanksTheWordBeforeWhatIsSaidOfIt(t *testing.T) {
 	if want := []string{"mute", "muted", "premute", "scene", "m-u-t-e"}; !slices.Equal(got, want) {
 		t.Errorf("matches %q, want %q", got, want)
 	}
+	// A number is never taken for a longer one, nor doubted beside others.
+	num := &field{kind: fieldSuggest, loose: true, offers: []offer{{"-90", "lowest"}, {"0", "highest"}, {"-60", ""}}}
+	for _, typed := range []string{"-6", "-9", "-63", "0.5"} {
+		num.input.SetValue(typed)
+		if num.typed(); num.at != -1 || num.doubt() != nil {
+			t.Errorf("%s: chosen %d, doubt %v", typed, num.at, num.doubt())
+		}
+	}
+	for _, typed := range []string{"loud", "inf", "0x10"} {
+		num.input.SetValue(typed)
+		if num.typed(); num.doubt() == nil {
+			t.Errorf("%s among numbers was not doubted", typed)
+		}
+	}
 	// What is only said of an offer never takes the place of what was typed.
 	fl.offers = []offer{{"scene", "the mute of a scene"}}
 	if fl.typed(); fl.at != -1 {
