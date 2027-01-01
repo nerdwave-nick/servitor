@@ -82,6 +82,7 @@ func (h *harness) renew(runes librarium.Runes) {
 	}
 	h.m = newModel(h.dir, runes)
 	h.m.glance = 0
+	h.m.thought = 0 // one drawn by lot may hold a word a test forbids
 	h.m.send = func(msg tea.Msg) {
 		switch msg.(type) {
 		case settledMsg, attendedMsg:
