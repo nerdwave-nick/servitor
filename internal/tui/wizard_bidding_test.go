@@ -306,3 +306,38 @@ func TestSuggest_RanksTheWordBeforeWhatIsSaidOfIt(t *testing.T) {
 		t.Errorf("walked to %v", o)
 	}
 }
+
+// An observance of a rite bids an incantation, spoken to the aspects it names.
+func TestWizard_AnObservanceBidsAnIncantation(t *testing.T) {
+	h, _ := withRig(t)
+	h.onRite("stage")
+	h.keys("a", "5", "enter")
+	h.typeText("scene")
+	h.keys("enter", "ctrl+s", "ctrl+s")
+	h.typeText("A")
+	h.keys("enter")
+	h.typeText("B")
+	h.keys("ctrl+s", "tab")
+	h.mustShow("The observances of the rite stage")
+	h.keys("a")
+	h.mustShow("✣ lexmechanic")
+	h.keys("3", "enter")
+	h.typeText("preset")
+	h.keys("enter")
+	h.typeText("nex")
+	h.keys("enter")
+	for range 6 {
+		if w := h.m.screen.(*wizard); w.form == nil {
+			break
+		}
+		h.keys("ctrl+s")
+	}
+	h.mustShow("rig preset next")
+	h.keys("tab")
+	h.mustShow("is pure")
+	h.keys("enter")
+	r := h.loadRite("stage")
+	if len(r.Observances) != 1 || r.Observances[0].Speech.(*librarium.Incantation).Bidding.String() != "rig preset next" {
+		t.Errorf("observances %+v", r.Observances)
+	}
+}
