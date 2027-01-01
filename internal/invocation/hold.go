@@ -62,7 +62,8 @@ func (inv *Invocation) readAll(read func(*spiritStep) Reading) []Reading {
 // hold proves, once every step is performed, that every subject still bears
 // its omen, and tells of the first written that does not. One that cannot
 // be read any more was proven when it was set, and is no fall: a rite may
-// well end by letting go of its device.
+// well end by letting go of its device. Where it did not, the subject is noted
+// as unseen.
 func (inv *Invocation) hold(ctx context.Context) (Verse, error) {
 	if len(inv.steps) == 0 {
 		return Verse{}, nil
@@ -92,6 +93,9 @@ func (inv *Invocation) hold(ctx context.Context) (Verse, error) {
 		}
 		got := readings[i]
 		s.last = got
+		if !got.heard() && !inv.letGo(i) {
+			inv.unseen = append(inv.unseen, s.v.Subject)
+		}
 		if !got.heard() || slices.Contains(got.Aspects, inv.opts.Aspect) {
 			continue
 		}
@@ -113,6 +117,23 @@ func (inv *Invocation) hold(ctx context.Context) (Verse, error) {
 	}
 	first := slices.MinFunc(drifted, func(a, b drift) int { return cmp.Compare(a.index, b.index) })
 	return first.v, first.err
+}
+
+// letGo reports whether the rite itself may have let go of the machine-spirit
+// i once it was set: a recessional it names was spoken since, or an observance
+// that bids the same lexmechanic.
+func (inv *Invocation) letGo(i int) bool {
+	s := inv.spirits[i]
+	recessional := inv.rite.Subjects[s.index].Recessional
+	from := slices.IndexFunc(inv.steps, func(step performer) bool { return step == performer(s) }) + 1
+	return slices.ContainsFunc(inv.steps[from:], func(step performer) bool {
+		name := step.verse().Observance
+		if name == "" {
+			return false
+		}
+		sp, ok := unwrapped[*speaker](step)
+		return slices.Contains(recessional, name) || ok && s.bidden != nil && sp.bidden != nil && sp.bidden.name == s.bidden.name
+	})
 }
 
 // restore reads every machine-spirit once more after the steps were

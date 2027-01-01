@@ -289,6 +289,33 @@ func TestHold_RestorationsThatQuarrelAreTold(t *testing.T) {
 
 // A connection that opens and closes the way is an observance of what needs
 // it, and serves both directions.
+// A subject that falls silent is noted, unless the rite itself let go of it.
+func TestHold_ASubjectReadNoMoreIsNoted(t *testing.T) {
+	away := `{"designation": "incantation", "words": "rm HALL/mute-2B", "name": "cut"}`
+	for name, tc := range map[string]struct {
+		observances, mute, level string
+		unseen                   []string
+	}{
+		"by another's observance": {away, ``, `, "recessional": ["cut"]`, []string{"mute"}},
+		"by its own recessional":  {away, `, "recessional": ["cut"]`, ``, nil},
+		"by its lexmechanic": {away + `, {"name": "pulse", "designation": "incantation", "lexmechanic": "rig", "spirit": ["pulse", "enact", "x"]}`,
+			``, `, "recessional": ["cut", "pulse"]`, nil},
+		"not at all": {away, ``, ``, nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			fx, rig := enlisted(t)
+			fx.rite("desk", `{"pattern": "Mark II", "aspects": ["live", "idle"], "observances": [`+strings.ReplaceAll(tc.observances, "HALL", rig.Hall)+`],
+			  "subjects": [
+			    {"name": "mute", "designation": "machine-spirit", "lexmechanic": "rig", "spirit": ["mute", "2B"], "omens": {"live": "on", "idle": "off"}`+tc.mute+`},
+			    {"name": "level", "designation": "machine-spirit", "lexmechanic": "rig", "spirit": ["level"], "omens": {"live": "1", "idle": "0"}`+tc.level+`}]}`)
+			res, err := invoke(t, fx, "desk", "live", false)
+			if err != nil || res.Outcome.Verdict != invocation.Triumph || !slices.Equal(res.Outcome.Unseen, tc.unseen) {
+				t.Errorf("%+v, %v; want unseen %q", res.Outcome, err, tc.unseen)
+			}
+		})
+	}
+}
+
 func TestHold_AConnectionAsObservancesServesBothAspects(t *testing.T) {
 	fx, rig := enlisted(t)
 	way := "test ! -e " + rig.Hall + "/away-2B || mv " + rig.Hall + "/away-2B " + rig.Hall + "/mute-2B"

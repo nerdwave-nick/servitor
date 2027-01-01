@@ -149,6 +149,7 @@ type Invocation struct {
 	performed bool
 	spirits   []*spiritStep     // every machine-spirit, in the order of their sway
 	builtIns  []*builtInSubject // every other subject
+	unseen    []string          // the subjects that could be read no more at the end (see hold)
 	unread    []string          // the subjects the exalted servitor reads (see Unread)
 }
 
