@@ -3,6 +3,7 @@ package tui
 import (
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"charm.land/bubbles/v2/textinput"
@@ -157,9 +158,18 @@ func (fl *field) typed() {
 	case fl.loose, fl.exacting:
 		worst = rankBegun
 	}
+	if numeric(now) && numeric(m[0].word) {
+		worst = rankSpelled // -6 is not the beginning of -60
+	}
 	if now == "" || rank(m[0], now) <= worst {
 		fl.at = 0
 	}
+}
+
+// numeric reports whether word is a number.
+func numeric(word string) bool {
+	_, err := strconv.ParseFloat(word, 64)
+	return err == nil
 }
 
 // chosen is the offer enter would take; ok is false when none matches.
@@ -210,6 +220,9 @@ func (fl *field) doubt() error {
 	if !fl.loose || !known || !fl.amended() || now == "" || now == fl.vouched || strings.Contains(now, "{{") ||
 		slices.ContainsFunc(fl.offers, func(o offer) bool { return o.word == now }) {
 		return nil
+	}
+	if numeric(now) && slices.ContainsFunc(fl.offers, func(o offer) bool { return numeric(o.word) }) {
+		return nil // the numbers offered are examples of many
 	}
 	fl.vouched = now
 	return fmt.Errorf("it offers no %q; the same key again keeps it as typed", now)
