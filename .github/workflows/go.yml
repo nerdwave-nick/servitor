@@ -1,0 +1,63 @@
+name: Go
+
+# The ordeals of servitor: gofmt, a tidy go.mod, vet, the tests with the race
+# detector, and the build, on every pull request and every push to main.
+#
+# They run as the runner's ordinary user, never as root and not in a
+# container job, whose user is root: servitor trusts a program or hall with the
+# machine's own authority only when the root owns every hall above it, and many
+# tests prove that refusal as an ordinary user does (they skip as root). A
+# sandbox that maps only the user's own id shows / as nobody's, and about
+# fourteen of them fall there; that is the sandbox, not servitor.
+#
+# The trial upon the real intercessors (test/vm/run.sh) needs KVM and about ten
+# minutes, and is run by hand.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: go-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: gofmt, vet, test -race, build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: gofmt
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "not formatted with gofmt:"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - name: go mod tidy
+        run: go mod tidy -diff
+
+      - name: go vet
+        run: go vet ./...
+
+      # A hall its group may write is never trusted, and the tests raise halls
+      # of their own: under an umask of 002 those would be refused.
+      - name: go test -race
+        run: |
+          umask 022
+          go test -race ./...
+
+      - name: go build
+        run: go build -trimpath -o /dev/null .
